@@ -285,6 +285,33 @@ Adds the [OWASP ZAP](https://github.com/zaproxy/zaproxy) (Apache-2.0) **baseline
 - A finding that rests on a banner the server sends about itself (for example "Apache 2.2 with known holes") is labelled that way and capped at medium, because the banner can be wrong.
 - **What a clean result does not mean:** the baseline does not find XSS, injection, broken login or access control. On the weak test server it found 10 header and cookie problems and **0** of the cross-site scripting that a plain `curl` showed was there. Every report says this.
 
+### `--nuclei`: known exposures (not released yet)
+
+```bash
+npx ai-secure-audit live dev.example.com --nuclei --no-tls
+```
+
+Adds [nuclei](https://github.com/projectdiscovery/nuclei) 3.11.1 (MIT) with
+[nuclei-templates](https://github.com/projectdiscovery/nuclei-templates) 10.5.2 (MIT), both pinned by SHA-256 (the
+template archive's from its release `checksums.txt`). A single binary, so **no Docker** (no Windows arm64 build).
+
+- Same `targets.yml` gate as the rest of `live`: only listed hosts, and a host marked `env: prod` only with
+  `--allow-prod`. It sends many ordinary requests for known paths (about 1,700 checks), at most 25 a second.
+- Only the `http/exposures` and `http/misconfiguration` template folders run: files, pages and settings left open
+  (a metrics page, API docs, a served `.git` folder, a debug page). No CVE or default-login probing, no `-dast`, no
+  code, headless, file or javascript templates, no `intrusive`, `dos`, `fuzz` or `brute-force` tags.
+- Nothing leaves the machine but the requests to the target: `-duc` (no update check), `-ni` (no interactsh, which
+  by default sends callbacks to oast.pro and similar), `-t` with the pinned folders (no template download), no
+  dashboard upload, `-or` (no raw requests or responses in the output). Its config and caches go to a folder in
+  this kit's cache, not the home folder. Tried inside a sandbox that allowed only localhost.
+- Rated results (low and up) are findings, one per check. **Info results** (missing headers, technologies,
+  robots.txt, API docs) are not findings: the report gives their count and `findings.json` lists them under
+  `nuclei_info`. ZAP baseline (`--zap`) stays as the header and cookie check for those who have Docker.
+- Tried on a deliberately weak server on this machine (0 findings, 14 info items: the header and cookie problems
+  ZAP reports) and on Juice Shop running locally (**`/metrics` open to anyone, medium**; API docs as info), about
+  170 seconds each. It does not find XSS, injection, broken login or access control, and it missed Juice Shop's
+  `/ftp` file listing. Every report says what it did not check.
+
 ### `--ports`: risky open ports
 
 ```bash
