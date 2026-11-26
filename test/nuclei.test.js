@@ -20,7 +20,8 @@ test('nuclei: config and caches go to the kit\'s own folder, not the user\'s hom
   const e = nucleiEnv('/cache/live/nuclei/home');
   assert.equal(e.HOME, '/cache/live/nuclei/home');
   assert.equal(e.USERPROFILE, '/cache/live/nuclei/home');
-  for (const k of ['XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'APPDATA', 'LOCALAPPDATA']) assert.ok(e[k].startsWith('/cache/live/nuclei/home'), k);
+  // join() gives \\ on Windows, so compare with join() too.
+  for (const k of ['XDG_CONFIG_HOME', 'XDG_CACHE_HOME', 'APPDATA', 'LOCALAPPDATA']) assert.ok(e[k].startsWith(join('/cache/live/nuclei/home')), k);
 });
 
 test('nuclei: the URL follows the target scheme and leaves out the default port', () => {
