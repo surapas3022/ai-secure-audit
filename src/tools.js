@@ -82,7 +82,7 @@ export async function ensureFolderTool(id, log = () => {}) {
   if (existsSync(join(dir, '.verified'))) return entry;
 
   log(`downloading ${id} ${tool.version} ...`);
-  const files = treeFromTarGz(await get(tool.url), 1);
+  const files = treeFromTarGz(await get(tool.url), 1, { skipSymlinks: tool.skip_symlinks === true });
   const got = treeHash(files);
   if (got !== tool.tree_sha256) {
     throw new Error(`${id}: content hash mismatch for ${tool.url}\n  expected ${tool.tree_sha256}\n  got      ${got}`);

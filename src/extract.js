@@ -55,7 +55,9 @@ export function fromZip(buf, name) {
 // Whole-folder reader for tools that ship as a folder (testssl.sh). Returns [{ path, mode, data }] in memory, so the
 // content can be checked against the pinned hash before anything is written to disk.
 // Only plain files and folders are accepted; an entry that would land outside the target is an error.
-export function treeFromTarGz(buf, strip = 1) {
+// skipSymlinks: leave symbolic links out (the pin says so for a tool whose archive has one it does not need);
+// otherwise a link is an error, like any entry that is not a plain file or folder.
+export function treeFromTarGz(buf, strip = 1, { skipSymlinks = false } = {}) {
   const tar = gunzipSync(buf);
   const files = [];
   let longName = null;
@@ -75,6 +77,8 @@ export function treeFromTarGz(buf, strip = 1) {
         throw new Error(`unsafe path in archive: ${rawPath}`);
       }
       if (parts.length) files.push({ path: parts.join('/'), mode: parseInt(field(100, 8).trim() || '644', 8) & 0o777, data: Buffer.from(data) });
+    } else if (type === '2' && skipSymlinks) {
+      // left out on purpose
     } else if (!['5', 'g', 'x'].includes(type)) {
       throw new Error(`unsupported entry type "${type}" in archive: ${rawPath}`);
     }

@@ -328,3 +328,29 @@ Checks which well-known risky ports accept a connection from the computer that r
 - **What an open port proves depends on the address.** The check connects from the computer that ran it, so it can only say the port is reachable from there. On a public address that is the closest it gets to "reachable from the internet" (true only if you ran it from outside your own network). On a loopback address (`127.0.0.1`, `::1`, `localhost`) it shows the service is listening on this computer; on a private one (`10.x`, `172.16-31.x`, `192.168.x`, `169.254.x`, `100.64-127.x`, `fc00::/7`, `fe80::/10`) that it can be reached from inside that network. The finding says which. The severity does not change with the address, because the listening service is the same; read the evidence line.
 - **What "not found open" means:** closed, blocked by a firewall, or not reachable from where you ran it. It cannot tell which, and it only speaks for the computer and network you ran it from: run it from outside your own network to see what the internet sees. It says nothing about ports outside the list, or about what is behind an open port.
 - If no connection can be tried at all (for example no network), the check fails with exit code 2; it is never shown as "all closed".
+
+## `host`: the Linux server itself (not released yet)
+
+```bash
+sudo npx ai-secure-audit host      # on the server or VPS you want to check
+```
+
+Runs on the Linux machine it checks (other systems get an error that says so). It reads settings and changes
+nothing: tried in a container, the only files that changed were its own results and a copy in `/tmp`.
+
+- [lynis](https://github.com/CISOfy/lynis) 3.1.7 (GPL-3.0), a shell script pinned by a hash of its 127 files (the
+  release has no files; its one symlink, a translation, is left out). It runs from a copy owned by the user running
+  it, with a profile that sets `refresh-repositories=no`: by default lynis runs `apt-get update` (or `apk update`)
+  for its security-update test, which changes the package lists and goes online. So updates published since the
+  machine's last `apt update` are not seen, and the report says so.
+- lynis gives warnings and suggestions with no severity, and most are general advice (separate partitions, password
+  ageing, umask). Only a short list becomes findings: security updates waiting (high), no firewall rules (medium),
+  SSH lets root log in (high), SSH X11 forwarding (low). The rest are counted in the report and kept in
+  `findings.json` under `lynis`, with lynis's own hardening index (its scale, not a pass mark).
+- `sshd -T` (the settings sshd really uses after every Include): `PasswordAuthentication` or
+  `KbdInteractiveAuthentication` yes is **SSH accepts passwords** (high). lynis does not report it. `sshd -T`
+  usually needs root; when it cannot run the report says so; with no sshd it is skipped.
+- Without root lynis skips the checks that need it, and the report says to run with sudo.
+- Tried in containers only: Debian with a weak SSH setup gives the three SSH findings; Alpine and Debian without
+  sshd give none. **A container is not a server**: it has no kernel, init or firewall of its own, and lynis
+  reported a firewall inside one. Not yet tried on a real VPS.

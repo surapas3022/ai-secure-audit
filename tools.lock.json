@@ -364,6 +364,22 @@
         "sha256": "016b7abbf931d4d1a851a5a568e44510dc61691dc8a5202e3b24e701515ec574",
         "note": "sha256 from the release nuclei-templates-10.5.2_checksums.txt; the archive is one GitHub builds, so if its bytes ever change the download fails instead of running other templates."
       }
+    },
+    "lynis": {
+      "version": "3.1.7",
+      "license": "GPL-3.0",
+      "repo": "https://github.com/CISOfy/lynis",
+      "entry": "lynis",
+      "url": "https://github.com/CISOfy/lynis/archive/refs/tags/3.1.7.tar.gz",
+      "tree_sha256": "cda9c3bb854b613d78d49d8ab84b389566d487e0fb3bbadeac477ce3d7c1564a",
+      "skip_symlinks": true,
+      "note": "Used by the host command, on the Linux machine being checked. The release has no files, so the folder is pinned by a hash of its content (127 files). Its one symlink, db/languages/br (a translation), is left out.",
+      "platforms": [
+        "linux-arm64",
+        "linux-x64",
+        "linux-arm64-musl",
+        "linux-x64-musl"
+      ]
     }
   }
 }

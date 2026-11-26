@@ -110,7 +110,7 @@ and stack traces returned to users.
 |---|---|---|---|
 | Dockerfile, CI config | hadolint, checkov | GPL-3.0, Apache-2.0 | CIS Docker Benchmark |
 | Container images, SBOM | trivy image, syft | Apache-2.0 | — |
-| Linux host | lynis | GPL-3.0 | CIS |
+| Linux host, with `host` run on the server (not released yet): security updates waiting, no firewall rules, SSH root login and password login | lynis 3.1.7 + `sshd -T` | GPL-3.0 | CIS |
 | TLS | testssl.sh | GPL-2.0 | Mozilla TLS guidelines |
 | Running web app / API | OWASP ZAP, nuclei | Apache-2.0, MIT | OWASP ASVS, OWASP API Security Top 10 |
 | Flutter mobile app | MobSF, opengrep | GPL-3.0, LGPL-2.1 | OWASP MASVS |
