@@ -96,7 +96,10 @@ test('kics: pinned binary for every platform the kit supports, and a pinned quer
   assert.match(t.assets.sha256, /^[0-9a-f]{64}$/);
 });
 
-test('kics: paths are from the root even when the root is reached through a symlink (macOS /tmp is /private/tmp)', async () => {
+// The case is a POSIX one (macOS /tmp is a symlink to /private/tmp); a relative path cannot cross Windows drives,
+// so it is not built there. The end-to-end scan checks the paths on Windows.
+test('kics: paths are from the root even when the root is reached through a symlink (macOS /tmp is /private/tmp)',
+  { skip: process.platform === 'win32' && 'POSIX symlink case; the end-to-end scan covers Windows paths' }, async () => {
   const { realpathSync, symlinkSync } = await import('node:fs');
   const real = realpathSync(mkdtempSync(join(tmpdir(), 'asa-kics-real-')));
   const link = `${real}-link`;
