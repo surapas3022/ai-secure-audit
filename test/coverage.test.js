@@ -128,8 +128,8 @@ test('coverage: Compose files inside node_modules are not counted', () => {
   }
 });
 
-test('scan: trivy runs with the basic check', () => {
-  assert.deepEqual(BASIC_SCANNERS.map((s) => s.id), ['gitleaks', 'osv-scanner', 'opengrep', 'trivy']);
+test('scan: trivy and kics run with the basic check', () => {
+  assert.deepEqual(BASIC_SCANNERS.map((s) => s.id), ['gitleaks', 'osv-scanner', 'opengrep', 'trivy', 'kics']);
 });
 
 test('coverage: every rule a user can get a finding from has a summary for the report', () => {

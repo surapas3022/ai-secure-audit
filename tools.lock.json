@@ -220,6 +220,68 @@
           "binary": "opengrep_windows_x86.exe"
         }
       }
+    },
+    "kics": {
+      "version": "2.1.20",
+      "license": "Apache-2.0",
+      "repo": "https://github.com/Checkmarx/kics",
+      "note": "v2.1.20 is the last release with binaries for every platform; later releases ship only a Docker image. The Linux build is a static Go binary, used on glibc and musl.",
+      "platforms": {
+        "darwin-arm64": {
+          "url": "https://github.com/Checkmarx/kics/releases/download/v2.1.20/kics_2.1.20_darwin_arm64.tar.gz",
+          "sha256": "d6562285df15f7b572c3f64053342b0c486753cb1f1489a7b0569264836018e6",
+          "archive": "tar.gz",
+          "binary": "kics"
+        },
+        "darwin-x64": {
+          "url": "https://github.com/Checkmarx/kics/releases/download/v2.1.20/kics_2.1.20_darwin_amd64.tar.gz",
+          "sha256": "dcb5b263096c583e7326eb09043bcd99f56aff440a94366f5166dbff44ec06f5",
+          "archive": "tar.gz",
+          "binary": "kics"
+        },
+        "linux-arm64": {
+          "url": "https://github.com/Checkmarx/kics/releases/download/v2.1.20/kics_2.1.20_linux_arm64.tar.gz",
+          "sha256": "486d65b634316299deaa3620888609521c32437c09dbfcb49f8b6eb442b1244b",
+          "archive": "tar.gz",
+          "binary": "kics"
+        },
+        "linux-x64": {
+          "url": "https://github.com/Checkmarx/kics/releases/download/v2.1.20/kics_2.1.20_linux_amd64.tar.gz",
+          "sha256": "8a5aa375ccfdc0ddd1114eddf1f9638ad7f6122e98d12a592207509dbe6d81f8",
+          "archive": "tar.gz",
+          "binary": "kics"
+        },
+        "linux-arm64-musl": {
+          "url": "https://github.com/Checkmarx/kics/releases/download/v2.1.20/kics_2.1.20_linux_arm64.tar.gz",
+          "sha256": "486d65b634316299deaa3620888609521c32437c09dbfcb49f8b6eb442b1244b",
+          "archive": "tar.gz",
+          "binary": "kics"
+        },
+        "linux-x64-musl": {
+          "url": "https://github.com/Checkmarx/kics/releases/download/v2.1.20/kics_2.1.20_linux_amd64.tar.gz",
+          "sha256": "8a5aa375ccfdc0ddd1114eddf1f9638ad7f6122e98d12a592207509dbe6d81f8",
+          "archive": "tar.gz",
+          "binary": "kics"
+        },
+        "win32-arm64": {
+          "url": "https://github.com/Checkmarx/kics/releases/download/v2.1.20/kics_2.1.20_windows_arm64.zip",
+          "sha256": "62590a0ccb9a84d6f3f360bcafe95713ad85867de3c11a583f7271b326a99edb",
+          "archive": "zip",
+          "binary": "kics.exe"
+        },
+        "win32-x64": {
+          "url": "https://github.com/Checkmarx/kics/releases/download/v2.1.20/kics_2.1.20_windows_amd64.zip",
+          "sha256": "6cad124791e829ccf55431498c6f94db0a43a8ae7208e8ba74850ca7580730fb",
+          "archive": "zip",
+          "binary": "kics.exe"
+        }
+      },
+      "assets": {
+        "url": "https://github.com/Checkmarx/kics/releases/download/v2.1.20/extracted-info.zip",
+        "sha256": "305fd652d9291fb5f0a3437a4f0a2c953fffa7d2827bb4fd4907c82c1a8cbad9",
+        "archive": "zip",
+        "note": "The query pack KICS needs (assets/queries, assets/libraries). It is not in the release checksums.txt, so this sha256 is our own, taken from the file downloaded on 2026-11-26."
+      }
     }
   },
   "live_tools": {

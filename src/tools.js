@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, chmodSy
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { get } from './http.js';
-import { fromTarGz, fromZip, treeFromTarGz } from './extract.js';
+import { fromTarGz, fromZip, treeFromTarGz, treeFromZip } from './extract.js';
 
 const lock = JSON.parse(readFileSync(new URL('../tools.lock.json', import.meta.url), 'utf8'));
 
@@ -100,4 +100,33 @@ export async function ensureFolderTool(id, log = () => {}) {
   mkdirSync(dirname(dir), { recursive: true });
   renameSync(tmp, dir);
   return entry;
+}
+
+// A folder a pinned binary needs beside it (the KICS query pack), pinned by the sha256 of the archive file.
+// Returns the folder, downloading, checking and unpacking it on first use. A checksum mismatch is fatal.
+export async function ensureToolAssets(id, log = () => {}) {
+  const tool = lock.tools[id];
+  const a = tool?.assets;
+  if (!a) throw new Error(`${id} has no assets`);
+  const dir = join(cacheDir(), 'bin', id, tool.version, 'assets-pack');
+  if (existsSync(join(dir, '.verified'))) return dir;
+  log(`downloading ${id} ${tool.version} query pack ...`);
+  const archive = await get(a.url);
+  const sha256 = createHash('sha256').update(archive).digest('hex');
+  if (sha256 !== a.sha256) {
+    throw new Error(`${id}: checksum mismatch for ${a.url}\n  expected ${a.sha256}\n  got      ${sha256}`);
+  }
+  const files = treeFromZip(archive);
+  const tmp = `${dir}.${process.pid}.tmp`;
+  rmSync(tmp, { recursive: true, force: true });
+  for (const f of files) {
+    const dest = join(tmp, f.path);
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, f.data);
+  }
+  writeFileSync(join(tmp, '.verified'), `${sha256}\n`);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dirname(dir), { recursive: true });
+  renameSync(tmp, dir);
+  return dir;
 }

@@ -82,3 +82,37 @@ export function treeFromTarGz(buf, strip = 1) {
   }
   return files;
 }
+
+// Whole-folder reader for a zip (the KICS query pack). Same rules as treeFromTarGz: plain files only, no entry that
+// would land outside the target. Zip keeps no Unix mode we rely on, so files are 0644.
+export function treeFromZip(buf) {
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65_557); i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('not a zip file');
+  const count = buf.readUInt16LE(eocd + 10);
+  let off = buf.readUInt32LE(eocd + 16);
+  const files = [];
+  for (let n = 0; n < count; n++) {
+    if (buf.readUInt32LE(off) !== 0x02014b50) throw new Error('bad zip central directory');
+    const method = buf.readUInt16LE(off + 10);
+    const compSize = buf.readUInt32LE(off + 20);
+    const nameLen = buf.readUInt16LE(off + 28);
+    const extraLen = buf.readUInt16LE(off + 30);
+    const commentLen = buf.readUInt16LE(off + 32);
+    const local = buf.readUInt32LE(off + 42);
+    const path = buf.subarray(off + 46, off + 46 + nameLen).toString('utf8');
+    off += 46 + nameLen + extraLen + commentLen;
+    if (path.endsWith('/')) continue;
+    const parts = path.split('/');
+    if (path.startsWith('/') || path.includes('\\') || parts.some((p) => p === '..' || p === '.' || p === '')) {
+      throw new Error(`unsafe path in archive: ${path}`);
+    }
+    const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+    const data = buf.subarray(start, start + compSize);
+    if (method !== 0 && method !== 8) throw new Error(`unsupported zip compression method ${method}`);
+    files.push({ path, mode: 0o644, data: method === 0 ? Buffer.from(data) : inflateRawSync(data) });
+  }
+  return files;
+}

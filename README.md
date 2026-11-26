@@ -92,7 +92,8 @@ SHA-256 checksums. The check reads only your project folder and never uploads yo
 |---|---|---|
 | Passwords, API keys and tokens in the code, in files not committed yet, in git history and in build output (v0.1) | gitleaks | MIT |
 | Libraries with known vulnerabilities (v0.2) | osv-scanner (offline database) | Apache-2.0 |
-| Dockerfile and config mistakes (0.0.10): Dockerfile, Kubernetes, Helm, Terraform, CloudFormation, Azure ARM, Ansible. trivy does not read Docker Compose files; the report names any it found as not checked | trivy config | Apache-2.0 |
+| Dockerfile and config mistakes (0.0.10): Dockerfile, Kubernetes, Helm, Terraform, CloudFormation, Azure ARM, Ansible | trivy config | Apache-2.0 |
+| Docker Compose mistakes (not released yet): `privileged`, host network, a mounted `docker.sock`, ports open to every network, passwords in `environment`. Files are found by content, so Compose files with other names are read too. Runs offline (`--disable-full-descriptions`) | KICS 2.1.20 (the last release with binaries for every platform; its query pack is pinned by a SHA-256 this kit took, since the release does not publish one) | Apache-2.0 |
 | Code mistakes AI-generated apps often make (see below), one rule at a time: sign-in, sign-up and join routes with no limit on repeats (Express 0.0.5, NestJS 0.0.6), vote and like routes that never check who is voting (0.0.6), session, token or admin checks that a built-in name like `constructor` passes (0.0.9), SQL built from request values or a db helper's parameter, text people type put into HTML without escaping, and text run as code with `eval`, `new Function` or `vm` (0.0.16); the rest planned | opengrep + this kit's own rules | LGPL-2.1 (rules: Apache-2.0) |
 
 Common mistakes the kit's own rules look for: sign-in, sign-up and join routes that anyone can call without limit
@@ -106,7 +107,7 @@ and stack traces returned to users.
 
 | Layer | Tools | License | Standard |
 |---|---|---|---|
-| Dockerfile, Compose, CI config | hadolint, checkov, this kit's Compose rules | GPL-3.0, Apache-2.0 | CIS Docker Benchmark |
+| Dockerfile, CI config | hadolint, checkov | GPL-3.0, Apache-2.0 | CIS Docker Benchmark |
 | Container images, SBOM | trivy image, syft | Apache-2.0 | — |
 | Linux host | lynis | GPL-3.0 | CIS |
 | TLS | testssl.sh | GPL-2.0 | Mozilla TLS guidelines |

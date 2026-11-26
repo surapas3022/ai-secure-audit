@@ -140,8 +140,21 @@ Options: `--report simple` (also write `report-simple.md`, a short to-do list in
   and `stopped` (a rule timed out on the file). Each is a gap line in the report, with the full list in
   `findings.json`. On Juice Shop: 16 files not read and 15 read in part, the same counts opengrep gives.
   Docker Compose files (`compose.yaml`, `docker-compose.yml` and variants such as `docker-compose.prod.yml`) are
-  listed in `coverage.compose` and named as a gap, because trivy reads Dockerfiles but has no Compose scanner: a
-  Compose file with `privileged: true` or a mounted `docker.sock` gives no finding at all.
+  listed in `coverage.compose` by name. KICS checks Compose files and finds them by content, so it also reads ones
+  with other names; `coverage.compose_read` lists every file it parsed (from its `-d` payload, since its results
+  file has counts only). A file named like Compose that KICS did not read, or every one of them when KICS did not
+  run, is named as a gap.
+- **KICS (Docker Compose, not released yet).** 2.1.20, the last release with binaries for all six platforms (later
+  releases ship a Docker image only). The binary is checked against the release `checksums.txt`; the query pack
+  (`extracted-info.zip`, `assets/queries` and `assets/libraries`) is not in that file, so its SHA-256 here is this
+  kit's own. Always run with `--disable-full-descriptions`: without it KICS asks a Checkmarx server for
+  descriptions. Also `--type DockerCompose`, `--exclude-gitignore` (an ignored override file still runs), `PWD` set
+  to the project folder (KICS is Go and names files from `$PWD`), and `-e` for every installed or generated folder
+  by path (its `-e` does not match a name at any depth). Exit codes 20 to 60 mean "found something at this level",
+  not a failure. Healthcheck Not Set, Security Opt Not Set and Container Capabilities Unrestricted are true of almost
+  every Compose file and are reported as low. Tested: a Compose file with the four settings the report used to call
+  not checked gives all four (and a password in `environment`); a full scan with the network turned off
+  (`sandbox-exec`) runs; Juice Shop gives the same bytes three times.
   Lockfiles tested with known answers: `package-lock.json` (npm), `composer.lock` (PHP), `go.mod` (Go), `Cargo.lock`
   (Rust), `Gemfile.lock` (Ruby), `packages.lock.json` (NuGet), `requirements.txt` (Python). Code rules: JavaScript and
   TypeScript only (Express, NestJS); `.vue` and `.svelte` files are not read by them.

@@ -32,7 +32,7 @@ const LANGUAGES = {
   vue: ['.vue'],
   svelte: ['.svelte'],
 };
-// Docker Compose files: trivy (the config checker) does not read them, so the report must say they were not checked.
+// Docker Compose files by name. KICS also finds them by content; one it did not read is named as not checked.
 // compose.yaml, compose.yml, docker-compose.yml, docker-compose.prod.yaml and the like.
 export const isComposeFile = (name) => /^(docker-)?compose(\.[\w-]+)?\.ya?ml$/i.test(name);
 
@@ -293,10 +293,17 @@ export function coverageGaps(cov) {
     gaps.push(`Libraries: ${untested.map((l) => `${l.file} (${l.ecosystem})`).join(', ')} ` +
       'were read by osv-scanner, but this kit has not tested that ecosystem with known answers yet.');
   }
-  if (cov.compose?.length) {
-    gaps.push(`Docker Compose: ${cov.compose.join(', ')} ${cov.compose.length === 1 ? 'was' : 'were'} not checked. trivy reads ` +
-      'Dockerfiles but not Compose files, so settings such as privileged: true, network_mode: host, a mounted ' +
-      'docker.sock or a database port open to every network were not looked at; "0 findings" says nothing about them.');
+  // Compose files: checked by KICS when it ran (compose_read lists what it parsed), otherwise not at all.
+  const composeUnread = cov.compose_read ? (cov.compose ?? []).filter((f) => !cov.compose_read.includes(f)) : cov.compose ?? [];
+  if (composeUnread.length) {
+    const were = composeUnread.length === 1 ? 'was' : 'were';
+    gaps.push(cov.compose_read
+      ? `Docker Compose: ${composeUnread.join(', ')} ${were} not read by KICS (the Compose checker), so settings such as ` +
+        'privileged: true, network_mode: host, a mounted docker.sock or a database port open to every network were not ' +
+        'looked at there; "0 findings" says nothing about them. KICS skips a file it cannot parse as Compose.'
+      : `Docker Compose: ${composeUnread.join(', ')} ${were} not checked: the Compose checker (KICS) did not run, so ` +
+        'settings such as privileged: true, network_mode: host, a mounted docker.sock or a database port open to every ' +
+        'network were not looked at; "0 findings" says nothing about them.');
   }
   if (cov.truncated) gaps.push('The project has more files than this check counts; the lists above may be incomplete.');
   return gaps;
