@@ -74,7 +74,7 @@ test('the Express/NestJS rules only count for a project that uses them', () => {
   assert.equal(status(run({ scan: scanOf(tools), stacks: { express: false, nestjs: true } }), 'V6.3.1').status, 'partly_checked');
   const py = status(run({ scan: scanOf(tools), stacks: { express: false, nestjs: false } }), 'V6.3.1');
   assert.equal(py.status, 'not_checked');
-  assert.match(py.couldHelp[0].why, /does not use Express or NestJS/);
+  assert.match(py.couldHelp[0].why, /no code file the rules read imports Express or NestJS/);
   // the session rule is Express only: NestJS alone does not make it "checked"
   assert.equal(status(run({ scan: scanOf(tools), stacks: { express: false, nestjs: true } }), 'V7.2.1').status, 'not_checked');
 });
@@ -175,15 +175,29 @@ test('the report has a row for each of the 70 requirements, the tool table and t
   assert.match(md, /sha256 [0-9a-f]{64}/);
 });
 
-test('detectStacks reads package.json files, deep ones too, and ignores node_modules', () => {
+test('detectStacks: Express or NestJS only when a code file the rules read imports it, not from package.json', () => {
   const root = mkdtempSync(join(tmpdir(), 'asa-stack-'));
-  mkdirSync(join(root, 'apps', 'api'), { recursive: true });
-  mkdirSync(join(root, 'node_modules', 'x'), { recursive: true });
-  writeFileSync(join(root, 'apps', 'api', 'package.json'), JSON.stringify({ dependencies: { '@nestjs/core': '1' } }));
-  writeFileSync(join(root, 'node_modules', 'x', 'package.json'), JSON.stringify({ dependencies: { express: '4' } }));
-  assert.deepEqual(detectStacks(root), { express: false, nestjs: true });
-  writeFileSync(join(root, 'package.json'), JSON.stringify({ devDependencies: { express: '4' } }));
-  assert.deepEqual(detectStacks(root), { express: true, nestjs: true });
+  const put = (rel, text) => { mkdirSync(join(root, rel, '..'), { recursive: true }); writeFileSync(join(root, rel), text); };
+  // package.json says express, the code uses node:http: the route rules have nothing to read.
+  put('package.json', JSON.stringify({ dependencies: { express: '4', '@nestjs/core': '10' } }));
+  put('server.mjs', "import { createServer } from 'node:http';\nconst express = 'not a module';\n");
+  // Places the code checker does not read, and a NestJS import in JavaScript (the NestJS rule reads TypeScript only).
+  put('node_modules/x/index.js', "require('express')");
+  put('test/app.test.js', "const express = require('express');");
+  put('src/tests/e2e.ts', "import { Test } from '@nestjs/testing';");
+  put('public/vendor.min.js', "require('express')");
+  put('src/nest.js', "const { Module } = require('@nestjs/common');");
+  assert.deepEqual(detectStacks(root), { express: false, nestjs: false, evidence: { express: null, nestjs: null } });
+  put('apps/api/src/main.ts', "import { NestFactory } from '@nestjs/core';");
+  assert.deepEqual(detectStacks(root).evidence, { express: null, nestjs: 'apps/api/src/main.ts' });
+  for (const line of ["const express = require('express');", "const app = require( \"express\" )();", "import express from 'express';",
+    "import { Router } from 'express';", "import type { Request } from 'express';", "const e = await import('express');", "import 'express';"]) {
+    put('lib/web.js', line);
+    assert.equal(detectStacks(root).express, true, line);
+  }
+  // Another package whose name starts with express is not Express itself.
+  put('lib/web.js', "const rateLimit = require('express-rate-limit');");
+  assert.equal(detectStacks(root).express, false);
 });
 
 test('--report accepts simple, client or both and rejects anything else', () => {

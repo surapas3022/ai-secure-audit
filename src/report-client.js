@@ -33,24 +33,36 @@ export function loadCoverageMap(lang = 'en') {
   };
 }
 
-// Package names in package.json files under the project (not in node_modules): decides if the Express/NestJS rules apply.
-export function detectStacks(root) {
-  const deps = new Set();
-  const walk = (dir, depth) => {
+// Whether the Express or NestJS rules have code to read: a JavaScript or TypeScript file that the code checker reads
+// (not in node_modules and the like, not in a folder named test or tests, not *.min.js) imports express, or a
+// TypeScript file imports @nestjs/* (the NestJS rule reads TypeScript only). A package.json alone is not enough: it
+// can list express while the code uses node:http, and then a route rule has nothing to say about it.
+const JS_TS = /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i;
+const TS = /\.(?:[cm]?ts|tsx)$/i;
+const fromPkg = (name) => new RegExp(`(?:\\brequire\\s*\\(|\\bimport\\s*\\(|\\bfrom|^\\s*import)\\s*['"\`]${name}['"\`]`, 'm');
+const EXPRESS = fromPkg('express');
+const NEST = fromPkg('@nestjs/[\\w.-]+');
+export function detectStacks(root, { maxFiles = 20_000, maxBytes = 1_000_000 } = {}) {
+  const found = { express: null, nestjs: null };
+  let seen = 0;
+  const walk = (dir, rel) => {
     let entries;
     try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
-    for (const e of entries) {
-      if (e.isDirectory()) { if (depth < 5 && !SKIP_DIRS.has(e.name)) walk(join(dir, e.name), depth + 1); }
-      else if (e.isFile() && e.name === 'package.json') {
-        try {
-          const j = JSON.parse(readFileSync(join(dir, e.name), 'utf8'));
-          for (const k of ['dependencies', 'devDependencies', 'peerDependencies']) for (const n of Object.keys(j[k] ?? {})) deps.add(n);
-        } catch { /* a package.json that cannot be read tells us nothing */ }
-      }
+    for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if ((found.express && found.nestjs) || seen >= maxFiles) return;
+      const path = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !/^tests?$/i.test(e.name)) walk(join(dir, e.name), path); continue; }
+      if (!e.isFile() || !JS_TS.test(e.name) || /\.min\.js$/i.test(e.name)) continue;
+      seen += 1;
+      let text;
+      try { if (statSync(join(dir, e.name)).size > maxBytes) continue; text = readFileSync(join(dir, e.name), 'utf8'); } catch { continue; }
+      if (!found.express && EXPRESS.test(text)) found.express = path;
+      if (!found.nestjs && TS.test(e.name) && NEST.test(text)) found.nestjs = path;
     }
   };
-  walk(root, 0);
-  return { express: deps.has('express'), nestjs: [...deps].some((d) => d.startsWith('@nestjs/')) };
+  walk(root, '');
+  // The file that showed it, for whoever wants to check; the report only needs true or false.
+  return { express: Boolean(found.express), nestjs: Boolean(found.nestjs), evidence: found };
 }
 
 // Results of `live` runs saved in <root>/.audit/out/live/<host>-<port>/findings.json.
