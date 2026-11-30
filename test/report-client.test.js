@@ -282,3 +282,18 @@ test('Thai: a row that needs a document says so, a row that needs a person says 
     else assert.equal(st, r.how === 'document' ? 'ไม่ได้ตรวจ: ต้องใช้เอกสาร' : 'ไม่ได้ตรวจ: ต้องใช้คนตรวจ', r.id);
   }
 });
+
+test('a requirement with many findings names the 5 most severe and says how many more; the findings table keeps them all', () => {
+  const many = Array.from({ length: 12 }, (_, i) => ({ ...finding('osv-scanner', `GHSA-${i}`, i === 9 ? 'critical' : 'low', 'dependency'), id: `AUD-${String(i + 1).padStart(3, '0')}` }));
+  const scan = scanOf([ok('osv-scanner')], many);
+  const row = (md, id) => md.split('\n').find((l) => l.startsWith(`| ${id} |`)) ?? '';
+  const en = clientMarkdown(run({ scan }), { profile, scan, date: '2026-11-30' });
+  const st = row(en, 'V15.2.1').split(' | ')[2];
+  assert.equal(st, '**Problem found** (12 findings: AUD-010, AUD-001, AUD-002, AUD-003, AUD-004 and 7 more, all in the findings table)');
+  for (const f of many) assert.ok(row(en, f.id), `${f.id} in the findings table`);
+  const th = clientMarkdown(assess({ profile: profileTh, map: mapTh, scan, live: [], stacks: { express: false, nestjs: false } }), { profile: profileTh, scan, date: '2026-11-30', lang: 'th' });
+  assert.match(row(th, 'V15.2.1'), /\*\*พบปัญหา\*\* \(12 รายการ: AUD-010, AUD-001, AUD-002, AUD-003, AUD-004 และอีก 7 รายการ ดูครบในตารางปัญหาที่พบ\)/);
+  // Five or fewer: the ids alone, as before.
+  const few = scanOf([ok('osv-scanner')], many.slice(0, 5));
+  assert.match(row(clientMarkdown(run({ scan: few }), { profile, scan: few, date: '2026-11-30' }), 'V15.2.1'), /\*\*Problem found\*\* \(AUD-001, AUD-002, AUD-003, AUD-004, AUD-005\) \|/);
+});

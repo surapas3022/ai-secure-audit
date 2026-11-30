@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { countBySeverity } from './findings.js';
+import { countBySeverity, SEVERITY_ORDER } from './findings.js';
 import { SKIP_DIRS } from './coverage.js';
 
 // `--report client`: a hand-over report for someone who is not a security person (a client, a manager).
@@ -129,6 +129,16 @@ export function assess({ profile, map, scan, live = [], stacks }) {
   };
 }
 
+// A requirement can match hundreds of findings (one per old library, say). The cell names the most severe few and
+// says how many more; every one of them is still in the findings table with this requirement in its last column.
+export const CELL_IDS = 5;
+const shortIds = (ids, all) => {
+  const sev = new Map(all.map((f) => [f.id, SEVERITY_ORDER.indexOf(f.severity?.normalized)]));
+  const rank = (id) => { const i = sev.get(id) ?? -1; return i < 0 ? SEVERITY_ORDER.length : i; };
+  const sorted = ids.map((id, i) => [id, i]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map(([id]) => id);
+  return { shown: sorted.slice(0, CELL_IDS).join(', '), more: Math.max(0, ids.length - CELL_IDS) };
+};
+
 const cell = (t) => String(t).replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
 
 export function clientMarkdown(a, { profile, scan, date, lang = 'en' }) {
@@ -187,7 +197,8 @@ export function clientMarkdown(a, { profile, scan, date, lang = 'en' }) {
   for (const r of a.rows) {
     let status; let detail;
     if (r.status === 'issues_found') {
-      status = T.stIssue(r.findings.join(', '));
+      const { shown, more } = shortIds(r.findings, a.findings);
+      status = T.stIssue(shown, more, r.findings.length);
       detail = r.checks.map((x) => T.covLimit(x.covers, x.limits)).join(' ');
     } else if (r.status === 'partly_checked') {
       status = T.stPartly;

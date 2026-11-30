@@ -367,7 +367,7 @@ npx ai-secure-audit scan . --report client --lang th   # the same report in Thai
 
 Writes `report-client.md` next to `report.md`. It is for a person who is not a security person (a client, a manager). It goes through **all 70 Level 1 requirements** of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release) and gives each one one of three statuses:
 
-- **Problem found**: a tool reported a finding that belongs to that requirement.
+- **Problem found**: a tool reported a finding that belongs to that requirement. When more than 5 findings belong to one requirement, the row names the 5 most severe and says how many more; all of them are in the findings table.
 - **Partly checked, nothing found**: a tool looked at one part of the requirement and found nothing. **This is not a pass.** The row says what the tool looked at and what it cannot see.
 - **Not checked**: no tool looked at it. The row says whether it needs a person (code review or testing) or a document (the project's written rules), and, when a tool of this kit could cover part of it, what to run to add that (for example `npx ai-secure-audit live <host>`).
 
