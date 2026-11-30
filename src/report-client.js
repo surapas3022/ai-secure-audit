@@ -164,7 +164,7 @@ function aiSection(ai, profile, T) {
   L.push(T.aiIntro(ai.file), '');
   const ref = (f) => [...f.asvs.filter((id) => profile.levels[id] === 1), ...f.asvs.filter((id) => profile.levels[id] !== 1)
     .map((id) => T.otherLevel(id, profile.levels[id] ?? '?'))].join(', ') || T.noneOutside;
-  const where = (f) => cell((f.evidence ?? []).map((e) => e.location).filter(Boolean).join('; '));
+  const where = (f) => cell((f.evidence ?? []).map((e) => e.location).filter(Boolean).join(T.sep));
   const real = (f) => new Set(f.challenge.attempts.filter((x) => x.result !== 'not-applicable').map((x) => String(x.looked_for).trim().toLowerCase())).size;
   if (ai.confirmed.length) {
     L.push(`| ${T.aiTableHead.join(' | ')} |`, '|---|---|---|---|---|---|');
@@ -173,7 +173,7 @@ function aiSection(ai, profile, T) {
   } else L.push(T.aiNoneCounted, '');
   const list = (head, items, line) => { if (items.length) L.push(`### ${head}`, '', ...items.map((f) => `- ${line(f)}`), ''); };
   list(T.aiRefutedHead, ai.refuted, (f) => T.aiRefuted(f.id, cell(f.title),
-    cell(f.challenge.attempts.filter((x) => x.result === 'stops-it').map((x) => `${x.looked_for} (${x.where})`).join('; '))));
+    cell(f.challenge.attempts.filter((x) => x.result === 'stops-it').map((x) => `${x.looked_for} (${x.where})`).join(T.sep))));
   list(T.aiHumanHead, ai.needsHuman, (f) => T.aiHuman(f.id, cell(f.title), cell(f.challenge.reason ?? '')));
   list(T.aiNotHead, ai.notCounted, (f) => `${f.id}: ${cell(f.title)}`);
   if (ai.errors.length) L.push(`### ${T.aiErrorsHead}`, '', ...ai.errors.map((e) => `- AI ${cell(e)}`), '');
@@ -212,7 +212,7 @@ export function clientMarkdown(a, { profile, scan, date, lang = 'en' }) {
     L.push(T.cleanText([...new Set(a.tools.map((x) => `${x.id} ${x.version}`))].join(', '), date, t.commit, s.partly + s.issues - aiOnly, s.total,
       profile.standard.replace('OWASP ', ''), profile.version, s.notChecked + aiOnly), '');
   } else {
-    L.push(T.notClean + (a.failed.length ? T.someDidNotRun(a.failed.map((x) => `${x.id} (${x.error})`).join('; ')) : '') +
+    L.push(T.notClean + (a.failed.length ? T.someDidNotRun(a.failed.map((x) => `${x.id} (${x.error})`).join(T.sep)) : '') +
       (aiBad ? T.aiBroken(aiBad) : '') + (urgent ? T.toFix(urgent) : ''), '');
   }
   L.push(T.neverMeets, '');
@@ -256,7 +256,7 @@ export function clientMarkdown(a, { profile, scan, date, lang = 'en' }) {
     } else {
       status = r.how === 'document' ? T.stDoc : T.stPerson;
       detail = r.couldHelp.length
-        ? T.couldHelp([...new Set(r.couldHelp.map((h) => `${T.why[h.whyCode](h.whyArg)}${h.hint ? T.toAdd(h.hint) : ''}`))].join('; '))
+        ? T.couldHelp([...new Set(r.couldHelp.map((h) => `${T.why[h.whyCode](h.whyArg)}${h.hint ? T.toAdd(h.hint) : ''}`))].join(T.reasonSep))
         : T.noTool;
     }
     L.push(`| ${r.id} | ${cell(r.text)} | ${status} | ${cell(detail)} |`);

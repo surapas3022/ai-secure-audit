@@ -64,6 +64,9 @@ export const EN = {
   stDoc: 'Not checked: needs a document',
   stPerson: 'Not checked: needs a person',
   covLimit: (covers, limits) => `${covers} Limit: ${limits}`,
+  // How lists inside one sentence are joined: places and tools (sep), and several reasons a tool could not count (reasonSep).
+  sep: '; ',
+  reasonSep: '; ',
   couldHelp: (parts) => 'A tool could cover part of it, but ' + parts + '.',
   toAdd: (cmd) => `. To add it: \`${cmd}\``,
   noTool: 'No tool covers this.',
@@ -148,6 +151,9 @@ export const TH = {
   stDoc: 'ไม่ได้ตรวจ: ต้องใช้เอกสาร',
   stPerson: 'ไม่ได้ตรวจ: ต้องใช้คนตรวจ',
   covLimit: (covers, limits) => `${covers} ข้อจำกัด: ${limits}`,
+  // Thai has no semicolon: a list of places or tools is split with a middle dot, several reasons with 'และ' (and).
+  sep: ' · ',
+  reasonSep: ' และ',
   // Thai ends a sentence with a space, not a full stop.
   couldHelp: (parts) => 'เครื่องมือตรวจส่วนนี้ได้บางส่วน แต่' + parts,
   toAdd: (cmd) => ` วิธีเพิ่ม: \`${cmd}\``,

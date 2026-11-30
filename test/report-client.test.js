@@ -267,12 +267,13 @@ test('Thai: no English template sentence is left in the Thai report (only ids, t
   assert.ok(md.includes('ข้อจำกัด:') && md.includes('วิธีเพิ่ม:'));
 });
 
-test('Thai: no full stop after Thai text or after a command, as English would have', () => {
+test('Thai: no full stop or semicolon as English would have, after Thai text or after a command', () => {
   const x = thFixture();
   const failed = { ...x.scan, tools: [...x.scan.tools, { id: 'trivy', version: '1', license: 'x', status: 'failed', error: 'boom' }] };
   for (const scan of [x.scan, failed]) {
     const md = clientMarkdown(assess({ profile: profileTh, map: mapTh, ...x, scan }), { profile: profileTh, scan, date: 'd', lang: 'th' });
-    const bad = md.split('\n').filter((l) => /[\u0E00-\u0E7F`]\.(?=\s|\||$)/.test(l));
+    // A semicolon is English punctuation too; text inside `code` is a command and keeps its own.
+    const bad = md.split('\n').filter((l) => /[\u0E00-\u0E7F`]\.(?=\s|\||$)/.test(l) || /;/.test(l.replace(/`[^`]*`/g, '')));
     assert.deepEqual(bad, [], bad.join('\n'));
   }
 });
