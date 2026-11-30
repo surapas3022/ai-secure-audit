@@ -380,4 +380,49 @@ How to read it honestly:
 - The "What may be said about this check" block gives a sentence you can use only if every tool ran and there is no critical or high finding. Otherwise it tells you not to present the check as clean.
 - The Level 2 and 3 requirements are not looked at.
 
+### AI observations, after a second AI tried to disprove them (not released yet)
+
+A tool cannot see most of what Level 1 asks (one user reaching another user's data, sessions that outlive a deleted account). An AI reading the code can find some of it, and it also invents some. So the report takes AI observations only through a challenge: a second AI, in a fresh context, gets only the claim and where it is, and tries to show it is false.
+
+Put them in `.audit/ai-findings.json` (an array, or `{ "findings": [...] }`), one object per observation:
+
+```json
+{
+  "id": "AUD-001",
+  "title": "Deleting printed codes leaves the sessions made with them able to vote",
+  "status": "Open",
+  "verification": "confirmed",
+  "source": { "kind": "manual-review" },
+  "evidence": [{ "location": "server.js:1396" }],
+  "severity": { "contextual": "Medium" },
+  "references": { "asvs": ["v5.0.0-7.4.2"] },
+  "challenge": {
+    "result": "survived",
+    "challenger": { "independent": true, "how": "fresh sub-agent given only the claim and location, read-only copy at abc1234" },
+    "attempts": [
+      { "looked_for": "a guard before the route", "result": "does-not-stop-it", "where": "none found" },
+      { "looked_for": "sessions removed when codes are deleted", "result": "does-not-stop-it", "where": "none found" },
+      { "looked_for": "session expiry", "result": "does-not-stop-it", "where": "server.js:127" }
+    ]
+  }
+}
+```
+
+`source.kind` is `manual-review` or `test`. `challenge.result` is `survived`, `refuted` or `inconclusive`, and each attempt is `stops-it`, `does-not-stop-it` or `not-applicable`. ASVS ids are written `v5.0.0-7.4.2` (the OWASP form) or `V7.4.2`. An id from another ASVS version is not used, because the same number can name a different requirement.
+
+What the report does with each one (the check reads the record only, so the same file always gives the same report):
+
+| The record | In the report |
+|---|---|
+| `confirmed`, survived, `independent: true`, at least 3 different defences looked for, none stops it | **Counted**: listed under "AI observations (not from a tool)", and its ASVS row becomes "Problem found". That row says the problem came from an AI review, not from a tool. |
+| refuted: an attempt is `stops-it` and says where | **Disproved**: kept in the list with where the defence is. It is not counted. |
+| inconclusive | **A person has to decide**, with the challenger's reason. |
+| never challenged, challenged with `independent: false`, or a record that contradicts itself (survived with fewer than 3 defences, refuted but still `confirmed`, …) | **Not counted.** The report lists what is wrong with the record, and it can no longer be presented as clean. |
+
+- Counted observations never make a row "Partly checked". The "may say" sentence still counts only what tools covered.
+- A counted critical or high observation means the report cannot be presented as clean, the same as a tool finding.
+- None of this changes `findings.json`, `report.md` or the exit code. Tool results stay tool results.
+- Surviving the challenge is not proof. It means the listed defences were looked for and not found, and the report says this.
+- Without the file, the report says that no AI observations were given.
+
 `profiles/asvs-5.0.0-l1-coverage.json` is the table that says which check gives evidence for which requirement and with which limit. It is checked against the ASVS list and against the ASVS ids in the code rules by the tests, so a wrong requirement number fails the build. The ASVS text is © OWASP, CC BY-SA 4.0 (see the License section of the README).

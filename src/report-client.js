@@ -94,7 +94,8 @@ function notApplicable(c, ctx) {
 }
 
 // Pure: everything it needs is passed in, so it can be tested without running any tool.
-export function assess({ profile, map, scan, live = [], stacks }) {
+// `ai` is what readAiFindings() returns (or null): only the observations whose challenge survived count in a row.
+export function assess({ profile, map, scan, live = [], stacks, ai = null }) {
   const ctx = { tools: scan.tools ?? [], live, stacks, coverage: scan.coverage };
   // Each saved result numbers its own findings from AUD-001. In one report an id must point to one finding, so the
   // ones from `live` carry the host and port they came from.
@@ -105,8 +106,12 @@ export function assess({ profile, map, scan, live = [], stacks }) {
   const rows = profile.requirements.map((r) => {
     const related = relevantChecks(r.id);
     const hits = findings.filter((f) => related.some((c) => matches(f, c)));
-    if (hits.length) return { ...r, status: 'issues_found', findings: hits.map((f) => f.id), checks: related };
+    const byAi = (ai?.confirmed ?? []).filter((f) => f.asvs.includes(r.id));
     const applied = related.filter((c) => !notApplicable(c, ctx));
+    // A row an AI found but no tool did shows only the checks that really ran, so it never reads as if a tool looked.
+    if (hits.length || byAi.length) {
+      return { ...r, status: 'issues_found', findings: [...hits, ...byAi].map((f) => f.id), checks: hits.length ? related : applied, byAi: byAi.length };
+    }
     if (applied.length) return { ...r, status: 'partly_checked', checks: applied };
     return {
       ...r, status: 'not_checked', checks: [],
@@ -121,7 +126,7 @@ export function assess({ profile, map, scan, live = [], stacks }) {
   const failed = tools.filter((t) => t.status === 'failed');
   const count = (s) => rows.filter((r) => r.status === s).length;
   return {
-    rows, outside, tools, failed, findings, asvsOf,
+    rows, outside, tools, failed, findings, asvsOf, ai,
     summary: {
       total: rows.length, issues: count('issues_found'), partly: count('partly_checked'), notChecked: count('not_checked'),
       needDocument: rows.filter((r) => r.status === 'not_checked' && r.how === 'document').length,
@@ -139,6 +144,30 @@ const shortIds = (ids, all) => {
   return { shown: sorted.slice(0, CELL_IDS).join(', '), more: Math.max(0, ids.length - CELL_IDS) };
 };
 
+// The AI part of the report: what counted, what a second AI disproved (kept with the reason), what a person decides,
+// and what is not counted. Nothing in it is a tool finding.
+function aiSection(ai, profile, T) {
+  const L = [`## ${T.aiHead}`, ''];
+  if (ai.error) return [...L, T.aiUnreadable(ai.file, cell(ai.error))];
+  L.push(T.aiIntro(ai.file), '');
+  const ref = (f) => [...f.asvs.filter((id) => profile.levels[id] === 1), ...f.asvs.filter((id) => profile.levels[id] !== 1)
+    .map((id) => T.otherLevel(id, profile.levels[id] ?? '?'))].join(', ') || T.noneOutside;
+  const where = (f) => cell((f.evidence ?? []).map((e) => e.location).filter(Boolean).join('; '));
+  const real = (f) => new Set(f.challenge.attempts.filter((x) => x.result !== 'not-applicable').map((x) => String(x.looked_for).trim().toLowerCase())).size;
+  if (ai.confirmed.length) {
+    L.push(`| ${T.aiTableHead.join(' | ')} |`, '|---|---|---|---|---|---|');
+    for (const f of ai.confirmed) L.push(`| ${f.id} | ${T.sev(f.severity.normalized)} | ${cell(f.title)} | ${where(f)} | ${cell(ref(f))} | ${T.aiSurvived(real(f))} |`);
+    L.push('');
+  } else L.push(T.aiNoneCounted, '');
+  const list = (head, items, line) => { if (items.length) L.push(`### ${head}`, '', ...items.map((f) => `- ${line(f)}`), ''); };
+  list(T.aiRefutedHead, ai.refuted, (f) => T.aiRefuted(f.id, cell(f.title),
+    cell(f.challenge.attempts.filter((x) => x.result === 'stops-it').map((x) => `${x.looked_for} (${x.where})`).join('; '))));
+  list(T.aiHumanHead, ai.needsHuman, (f) => T.aiHuman(f.id, cell(f.title), cell(f.challenge.reason ?? '')));
+  list(T.aiNotHead, ai.notCounted, (f) => `${f.id}: ${cell(f.title)}`);
+  if (ai.errors.length) L.push(`### ${T.aiErrorsHead}`, '', ...ai.errors.map((e) => `- AI ${cell(e)}`), '');
+  return L.slice(0, L[L.length - 1] === '' ? -1 : undefined);
+}
+
 const cell = (t) => String(t).replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
 
 export function clientMarkdown(a, { profile, scan, date, lang = 'en' }) {
@@ -146,6 +175,9 @@ export function clientMarkdown(a, { profile, scan, date, lang = 'en' }) {
   if (!T) throw new Error(`unknown report language ${lang}: use ${LANGS.join(' or ')}`);
   const s = a.summary;
   const c = countBySeverity(a.findings);
+  const ai = a.ai;
+  const cAi = countBySeverity(ai?.confirmed ?? []);
+  const aiBad = ai ? (ai.error ? 1 : ai.errors.length) : 0;
   const t = scan.target ?? {};
   const L = [`# ${T.title}`, ''];
   L.push(`${scan.generator} · ${date}` + (t.commit ? T.commit(t.commit) : T.notGit) + (t.uncommitted_changes ? T.uncommitted : ''), '');
@@ -153,19 +185,23 @@ export function clientMarkdown(a, { profile, scan, date, lang = 'en' }) {
   if (T.thaiNote) L.push(`> ${T.thaiNote}`, '');
 
   L.push(`## ${T.inShort}`, '');
-  L.push(`- ${T.sumIssues(s.issues)}`);
+  L.push(`- ${T.sumIssues(s.issues, ai?.confirmed?.length > 0)}`);
   L.push(`- ${T.sumPartly(s.partly)}`);
   L.push(`- ${T.sumNot(s.notChecked, s.needDocument)}`);
-  L.push(`- ${T.sumAll(c)}`, '');
+  L.push(`- ${T.sumAll(c)}`);
+  L.push(`- ${T.sumAi(ai)}`, '');
 
   L.push(`## ${T.maySay}`, '');
-  const clean = !a.failed.length && c.critical === 0 && c.high === 0;
+  const urgent = c.critical + c.high + cAi.critical + cAi.high;
+  const clean = !a.failed.length && urgent === 0 && !aiBad;
   if (clean) {
-    L.push(T.cleanText([...new Set(a.tools.map((x) => `${x.id} ${x.version}`))].join(', '), date, t.commit, s.partly + s.issues, s.total,
-      profile.standard.replace('OWASP ', ''), profile.version, s.notChecked), '');
+    // The sentence is about tools: a row only an AI found is not one a tool covered.
+    const aiOnly = a.rows.filter((r) => r.status === 'issues_found' && r.byAi === r.findings.length).length;
+    L.push(T.cleanText([...new Set(a.tools.map((x) => `${x.id} ${x.version}`))].join(', '), date, t.commit, s.partly + s.issues - aiOnly, s.total,
+      profile.standard.replace('OWASP ', ''), profile.version, s.notChecked + aiOnly), '');
   } else {
     L.push(T.notClean + (a.failed.length ? T.someDidNotRun(a.failed.map((x) => `${x.id} (${x.error})`).join('; ')) : '') +
-      (c.critical || c.high ? T.toFix(c.critical + c.high) : ''), '');
+      (aiBad ? T.aiBroken(aiBad) : '') + (urgent ? T.toFix(urgent) : ''), '');
   }
   L.push(T.neverMeets, '');
 
@@ -191,15 +227,17 @@ export function clientMarkdown(a, { profile, scan, date, lang = 'en' }) {
     if (a.outside.length) L.push(T.outside(a.outside.length, [...new Set(a.outside.map((f) => f.category))].join(', ')), '');
   }
 
+  if (ai) L.push(...aiSection(ai, profile, T), '');
+
   L.push(`## ${T.everyReq}`, '');
   L.push(T.statusKey, '');
   L.push(`| ${T.reqHead.join(' | ')} |`, '|---|---|---|---|');
   for (const r of a.rows) {
     let status; let detail;
     if (r.status === 'issues_found') {
-      const { shown, more } = shortIds(r.findings, a.findings);
+      const { shown, more } = shortIds(r.findings, [...a.findings, ...(ai?.confirmed ?? [])]);
       status = T.stIssue(shown, more, r.findings.length);
-      detail = r.checks.map((x) => T.covLimit(x.covers, x.limits)).join(' ');
+      detail = [...r.checks.map((x) => T.covLimit(x.covers, x.limits)), ...(r.byAi ? [T.aiRow(r.byAi)] : [])].join(' ');
     } else if (r.status === 'partly_checked') {
       status = T.stPartly;
       detail = r.checks.map((x) => T.covLimit(x.covers, x.limits)).join(' ');

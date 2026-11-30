@@ -11,7 +11,27 @@ export const EN = {
   measured: (p, total) => `Measured against **${p.standard} ${p.version}, Level 1** (${total} requirements). This is a self-assessment with free open-source tools. ` +
     'It is **not** a certification, and it is **not** a verification of ASVS Level 1: most requirements cannot be checked by a tool.',
   inShort: 'In short',
-  sumIssues: (k) => `**${k}** requirement${n(k, '', 's')}: a tool found a problem`,
+  sumIssues: (k, ai) => `**${k}** requirement${n(k, '', 's')}: ${ai ? 'a tool, or an AI review that survived its challenge,' : 'a tool'} found a problem`,
+  sumAi: (ai) => (!ai ? 'AI observations: none were given (no `.audit/ai-findings.json`), so nothing was reviewed beyond the tools'
+    : ai.error ? `AI observations: \`${ai.file}\` could not be read, so none are counted`
+      : `AI observations: **${ai.confirmed.length} counted** (a second AI tried to disprove each one and could not) · ${ai.refuted.length} disproved · ` +
+        `${ai.needsHuman.length} for a person to decide · ${ai.notCounted.length} not counted`),
+  aiBroken: (k) => `${k} AI observation record${n(k, ' does', 's do')} not pass the challenge check. `,
+  aiRow: (k) => `${k === 1 ? 'One of these comes' : `${k} of these come`} from an AI review that a second AI could not disprove, not from a tool.`,
+  aiHead: 'AI observations (not from a tool)',
+  aiIntro: (file) => `From \`${file}\`. An AI found these by reading the code or running tests. Each one was then given to a second AI ` +
+    'in a fresh context, which saw only the claim and where it is, and tried to show it is false. Only the ones it could not disprove ' +
+    'are counted in this report. That is not proof: it means the defences listed were looked for and not found.',
+  aiUnreadable: (file, err) => `\`${file}\` could not be read (${err}), so no AI observation is counted.`,
+  aiTableHead: ['ID', 'Severity', 'Problem', 'Where', 'ASVS Level 1 requirement', 'Challenge'],
+  aiSurvived: (k) => `not disproved: ${k} kinds of defence looked for, none stops it`,
+  aiNoneCounted: 'No AI observation is counted.',
+  aiRefutedHead: 'Disproved by the second AI (not a problem; kept here with the reason)',
+  aiRefuted: (id, title, by) => `${id}: ${title}. Stopped by: ${by}`,
+  aiHumanHead: 'A person has to decide (the second AI could not tell)',
+  aiHuman: (id, title, reason) => `${id}: ${title}` + (reason ? `. ${reason}` : ''),
+  aiNotHead: 'Not counted: never challenged, challenged in the same context, or the record does not pass the check',
+  aiErrorsHead: 'What the challenge check found wrong in the records',
   sumPartly: (k) => `**${k}** requirement${n(k, '', 's')}: a tool checked part of it and found nothing (this is not a pass)`,
   sumNot: (k, docs) => `**${k}** requirements: not checked by any tool` + (docs ? ` (${docs} of them are about written documents)` : '') + ', so a person has to check them',
   sumAll: (c) => `All findings: **${c.critical} critical · ${c.high} high · ${c.medium} medium · ${c.low} low**`,
@@ -75,7 +95,27 @@ export const TH = {
   measured: (p, total) => `เทียบกับ **${p.standard} ${p.version} ระดับ 1** (${total} ข้อ) นี่คือการประเมินตัวเองด้วยเครื่องมือโอเพนซอร์สฟรี ` +
     '**ไม่ใช่**การรับรอง และ**ไม่ใช่**การตรวจสอบว่าผ่าน ASVS ระดับ 1 เพราะข้อส่วนใหญ่เครื่องมือตรวจเองไม่ได้',
   inShort: 'สรุปสั้น ๆ',
-  sumIssues: (k) => `**${k}** ข้อ: เครื่องมือพบปัญหา`,
+  sumIssues: (k, ai) => `**${k}** ข้อ: ${ai ? 'เครื่องมือ หรือ AI ที่ผ่านการค้านแล้ว' : 'เครื่องมือ'}พบปัญหา`,
+  sumAi: (ai) => (!ai ? 'ข้อสังเกตของ AI: ไม่มี (ไม่มีไฟล์ `.audit/ai-findings.json`) จึงไม่มีการตรวจอะไรนอกจากเครื่องมือ'
+    : ai.error ? `ข้อสังเกตของ AI: อ่านไฟล์ \`${ai.file}\` ไม่ได้ จึงไม่นับข้อใดเลย`
+      : `ข้อสังเกตของ AI: **นับ ${ai.confirmed.length} ข้อ** (AI ตัวที่สองพยายามพิสูจน์ว่าผิดแล้วทำไม่ได้) · ถูกหักล้าง ${ai.refuted.length} · ` +
+        `ให้คนตัดสิน ${ai.needsHuman.length} · ไม่นับ ${ai.notCounted.length}`),
+  aiBroken: (k) => `บันทึกข้อสังเกตของ AI ${k} ข้อไม่ผ่านการตรวจบันทึกการค้าน `,
+  aiRow: (k) => `${k} ข้อในนี้มาจาก AI ที่อ่านโค้ด และ AI ตัวที่สองหักล้างไม่ได้ ไม่ได้มาจากเครื่องมือ`,
+  aiHead: 'ข้อสังเกตของ AI (ไม่ได้มาจากเครื่องมือ)',
+  aiIntro: (file) => `จาก \`${file}\` AI เป็นผู้พบข้อเหล่านี้จากการอ่านโค้ดหรือรันทดสอบ แต่ละข้อถูกส่งให้ AI ตัวที่สองในบริบทใหม่ ` +
+    'ซึ่งเห็นแค่ข้อกล่าวหาและตำแหน่ง แล้วพยายามพิสูจน์ว่าผิด รายงานนี้นับเฉพาะข้อที่หักล้างไม่ได้ ' +
+    'ซึ่งไม่ใช่การพิสูจน์ว่าจริง แปลว่าได้ลองหาการป้องกันตามที่ระบุแล้วไม่เจอ',
+  aiUnreadable: (file, err) => `อ่านไฟล์ \`${file}\` ไม่ได้ (${err}) จึงไม่นับข้อสังเกตของ AI ข้อใดเลย`,
+  aiTableHead: ['รหัส', 'ความรุนแรง', 'ปัญหา', 'ตำแหน่ง', 'ข้อของ ASVS ระดับ 1', 'ผลการค้าน'],
+  aiSurvived: (k) => `หักล้างไม่ได้: ลองหาการป้องกัน ${k} แบบ ไม่มีแบบไหนกันได้`,
+  aiNoneCounted: 'ไม่มีข้อสังเกตของ AI ที่นับได้',
+  aiRefutedHead: 'AI ตัวที่สองหักล้างได้ (ไม่ใช่ปัญหา เก็บไว้พร้อมเหตุผล)',
+  aiRefuted: (id, title, by) => `${id}: ${title} กันไว้แล้วโดย: ${by}`,
+  aiHumanHead: 'ต้องให้คนตัดสิน (AI ตัวที่สองบอกไม่ได้)',
+  aiHuman: (id, title, reason) => `${id}: ${title}` + (reason ? ` เหตุผล: ${reason}` : ''),
+  aiNotHead: 'ไม่นับ: ไม่ได้ผ่านการค้าน ค้านในบริบทเดียวกับผู้พบ หรือบันทึกไม่ผ่านการตรวจ',
+  aiErrorsHead: 'สิ่งที่การตรวจบันทึกการค้านพบว่าผิด (ข้อความจากตัวตรวจ เป็นภาษาอังกฤษ)',
   sumPartly: (k) => `**${k}** ข้อ: เครื่องมือตรวจบางส่วนและไม่พบปัญหา (ไม่ได้แปลว่าผ่าน)`,
   sumNot: (k, docs) => `**${k}** ข้อ: ไม่มีเครื่องมือตรวจ` + (docs ? ` (${docs} ข้อในนี้เป็นเรื่องเอกสารที่เขียนไว้)` : '') + ' ต้องให้คนตรวจ',
   sumAll: (c) => `ปัญหาที่พบทั้งหมด: **วิกฤต (critical) ${c.critical} · สูง (high) ${c.high} · กลาง (medium) ${c.medium} · ต่ำ (low) ${c.low}**`,

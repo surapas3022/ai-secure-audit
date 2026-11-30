@@ -6,6 +6,7 @@ import { live, liveSummary } from './live.js';
 import { host } from './host.js';
 import { countBySeverity } from './findings.js';
 import { reportSimple } from './report-simple.js';
+import { readAiFindings } from './ai-findings.js';
 import { assess, clientMarkdown, detectStacks, LANGS, loadCoverageMap, loadProfile, readLiveResults } from './report-client.js';
 import { atOrAbove, SEVERITY_ORDER } from './findings.js';
 import { cacheDir, lockedTools, platformKey } from './tools.js';
@@ -30,7 +31,9 @@ Options
   --report simple      also write report-simple.md: a short to-do list in plain words
   --report client      also write report-client.md: a hand-over report against OWASP ASVS 5.0 Level 1 that says,
                        for each of its 70 requirements, whether a tool found a problem, checked part of it, or did not check it
-                       (it also reads any "live" results already saved in .audit/out/live/). Use both: --report simple,client
+                       (it also reads any "live" results already saved in .audit/out/live/, and AI observations in
+                       .audit/ai-findings.json: only those a second AI could not disprove are counted, and they never
+                       change the exit code). Use both: --report simple,client
   --lang th            for --report client: write it in Thai (default: en). Finding titles stay in English
   --targets <file>     for live: the list of hosts you may check (default: targets.yml)
   --zap                for live: also run the ZAP baseline web check in Docker (passive: reads responses only)
@@ -102,9 +105,11 @@ async function runScan(opts, { retest }) {
   writeFileSync(join(out, 'report.md'), reportMarkdown(result, new Date().toISOString().slice(0, 10)));
   const date = new Date().toISOString().slice(0, 10);
   if (opts.reports.includes('simple')) writeFileSync(join(out, 'report-simple.md'), reportSimple(result, date));
+  let ai = null;
   if (opts.reports.includes('client')) {
     const profile = loadProfile(opts.lang);
-    const a = assess({ profile, map: loadCoverageMap(opts.lang), scan: result, live: readLiveResults(root), stacks: detectStacks(root) });
+    ai = readAiFindings(root);
+    const a = assess({ profile, map: loadCoverageMap(opts.lang), scan: result, live: readLiveResults(root), stacks: detectStacks(root), ai });
     writeFileSync(join(out, 'report-client.md'), clientMarkdown(a, { profile, scan: result, date, lang: opts.lang }));
   }
   const r = relative(process.cwd(), out);
@@ -114,7 +119,14 @@ async function runScan(opts, { retest }) {
   else {
     process.stdout.write(consoleSummary(result, outRel) + '\n');
     if (opts.reports.includes('simple')) process.stdout.write(`\nPlain to-do list: ${outRel}/report-simple.md\n`);
-    if (opts.reports.includes('client')) process.stdout.write(`\nClient report: ${outRel}/report-client.md\n`);
+    if (opts.reports.includes('client')) {
+      process.stdout.write(`\nClient report: ${outRel}/report-client.md\n`);
+      if (ai?.error) process.stdout.write(`AI observations: ${ai.file} could not be read (${ai.error}); none counted\n`);
+      else if (ai) {
+        process.stdout.write(`AI observations: ${ai.confirmed.length} counted, ${ai.refuted.length} disproved, ${ai.needsHuman.length} for a person, ${ai.notCounted.length} not counted\n`);
+        if (ai.errors.length) process.stdout.write(`  ${ai.errors.length} record${ai.errors.length === 1 ? '' : 's'} failed the challenge check (listed in the report)\n`);
+      }
+    }
     if (prev) {
       const d = compare(prev, result);
       writeFileSync(join(out, 'retest.json'), JSON.stringify({
