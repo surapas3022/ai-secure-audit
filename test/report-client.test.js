@@ -267,6 +267,16 @@ test('Thai: no English template sentence is left in the Thai report (only ids, t
   assert.ok(md.includes('ข้อจำกัด:') && md.includes('วิธีเพิ่ม:'));
 });
 
+test('Thai: no full stop after Thai text or after a command, as English would have', () => {
+  const x = thFixture();
+  const failed = { ...x.scan, tools: [...x.scan.tools, { id: 'trivy', version: '1', license: 'x', status: 'failed', error: 'boom' }] };
+  for (const scan of [x.scan, failed]) {
+    const md = clientMarkdown(assess({ profile: profileTh, map: mapTh, ...x, scan }), { profile: profileTh, scan, date: 'd', lang: 'th' });
+    const bad = md.split('\n').filter((l) => /[\u0E00-\u0E7F`]\.(?=\s|\||$)/.test(l));
+    assert.deepEqual(bad, [], bad.join('\n'));
+  }
+});
+
 test('an unknown language is refused, and English is unchanged by the Thai work', () => {
   const x = thFixture();
   const a = assess({ profile, map, ...x });
