@@ -285,7 +285,7 @@ Adds the [OWASP ZAP](https://github.com/zaproxy/zaproxy) (Apache-2.0) **baseline
 - A finding that rests on a banner the server sends about itself (for example "Apache 2.2 with known holes") is labelled that way and capped at medium, because the banner can be wrong.
 - **What a clean result does not mean:** the baseline does not find XSS, injection, broken login or access control. On the weak test server it found 10 header and cookie problems and **0** of the cross-site scripting that a plain `curl` showed was there. Every report says this.
 
-### `--nuclei`: known exposures (not released yet)
+### `--nuclei`: known exposures (0.0.18)
 
 ```bash
 npx ai-secure-audit live dev.example.com --nuclei --no-tls
