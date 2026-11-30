@@ -329,7 +329,7 @@ Checks which well-known risky ports accept a connection from the computer that r
 - **What "not found open" means:** closed, blocked by a firewall, or not reachable from where you ran it. It cannot tell which, and it only speaks for the computer and network you ran it from: run it from outside your own network to see what the internet sees. It says nothing about ports outside the list, or about what is behind an open port.
 - If no connection can be tried at all (for example no network), the check fails with exit code 2; it is never shown as "all closed".
 
-## `host`: the Linux server itself (not released yet)
+## `host`: the Linux server itself (0.0.19)
 
 ```bash
 sudo npx ai-secure-audit host      # on the server or VPS you want to check
