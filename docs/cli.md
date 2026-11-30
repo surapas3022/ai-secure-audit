@@ -144,7 +144,7 @@ Options: `--report simple` (also write `report-simple.md`, a short to-do list in
   with other names; `coverage.compose_read` lists every file it parsed (from its `-d` payload, since its results
   file has counts only). A file named like Compose that KICS did not read, or every one of them when KICS did not
   run, is named as a gap.
-- **KICS (Docker Compose, not released yet).** 2.1.20, the last release with binaries for all six platforms (later
+- **KICS (Docker Compose, 0.0.17).** 2.1.20, the last release with binaries for all six platforms (later
   releases ship a Docker image only). The binary is checked against the release `checksums.txt`; the query pack
   (`extracted-info.zip`, `assets/queries` and `assets/libraries`) is not in that file, so its SHA-256 here is this
   kit's own. Always run with `--disable-full-descriptions`: without it KICS asks a Checkmarx server for
