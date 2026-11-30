@@ -1,0 +1,210 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { countBySeverity } from './findings.js';
+import { SKIP_DIRS } from './coverage.js';
+
+// `--report client`: a hand-over report for someone who is not a security person (a client, a manager).
+// It lists every Level 1 requirement of OWASP ASVS and says, for each one, one of three things:
+//   a tool found a problem · a tool checked PART of it and found nothing · no tool checked it.
+// "Nothing found" is never "passed". A requirement is only "partly checked" when the tool that covers it ran
+// successfully and applies to this project.
+
+const load = (name) => JSON.parse(readFileSync(new URL(`../profiles/${name}`, import.meta.url), 'utf8'));
+import { TEXT, EN } from './report-client-text.js';
+
+export const LANGS = Object.keys(TEXT);
+
+// Thai (and any later language) is a translation file next to the English data: the ids, tools, rules and conditions
+// always come from the English file, so a translation can only change words, never what is checked.
+export function loadProfile(lang = 'en') {
+  const p = load('asvs-5.0.0.json');
+  if (lang === 'en') return p;
+  const t = load(`asvs-5.0.0.${lang}.json`);
+  return { ...p, license: { ...p.license, notice: t.notice }, requirements: p.requirements.map((r) => ({ ...r, text: t.requirements[r.id] ?? r.text })) };
+}
+export const checkKey = (c) => `${c.tool}|${c.needs}|${c.asvs.join(',')}`;
+export function loadCoverageMap(lang = 'en') {
+  const m = load('asvs-5.0.0-l1-coverage.json');
+  if (lang === 'en') return m;
+  const t = load(`asvs-5.0.0-l1-coverage.${lang}.json`);
+  return {
+    ...m, hints: { ...m.hints, ...t.hints }, needs: { ...m.needs, ...t.needs },
+    checks: m.checks.map((c) => ({ ...c, covers: t.checks[checkKey(c)]?.covers ?? c.covers, limits: t.checks[checkKey(c)]?.limits ?? c.limits })),
+  };
+}
+
+// Package names in package.json files under the project (not in node_modules): decides if the Express/NestJS rules apply.
+export function detectStacks(root) {
+  const deps = new Set();
+  const walk = (dir, depth) => {
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (e.isDirectory()) { if (depth < 5 && !SKIP_DIRS.has(e.name)) walk(join(dir, e.name), depth + 1); }
+      else if (e.isFile() && e.name === 'package.json') {
+        try {
+          const j = JSON.parse(readFileSync(join(dir, e.name), 'utf8'));
+          for (const k of ['dependencies', 'devDependencies', 'peerDependencies']) for (const n of Object.keys(j[k] ?? {})) deps.add(n);
+        } catch { /* a package.json that cannot be read tells us nothing */ }
+      }
+    }
+  };
+  walk(root, 0);
+  return { express: deps.has('express'), nestjs: [...deps].some((d) => d.startsWith('@nestjs/')) };
+}
+
+// Results of `live` runs saved in <root>/.audit/out/live/<host>-<port>/findings.json.
+export function readLiveResults(root) {
+  const base = join(root, '.audit', 'out', 'live');
+  if (!existsSync(base)) return [];
+  const out = [];
+  for (const d of readdirSync(base).sort()) {
+    const f = join(base, d, 'findings.json');
+    if (!existsSync(f)) continue;
+    try { out.push({ ...JSON.parse(readFileSync(f, 'utf8')), date: statSync(f).mtime.toISOString().slice(0, 10) }); } catch { /* skip an unreadable result */ }
+  }
+  return out;
+}
+
+const matches = (f, c) => f.source?.tool === c.tool &&
+  c.rules.some((r) => r === '*' || f.source.rule_id === r || String(f.source.rule_id).startsWith(`${r}-`) ||
+    String(f.source.rule_id).startsWith(`${r}:`));
+
+// Returns null when the check applies and its tool ran, otherwise the reason it did not: { code, arg, text } where
+// `code` picks the sentence in every language and `text` is the English one.
+const why = (code, arg) => ({ code, arg, text: EN.why[code](arg) });
+function notApplicable(c, ctx) {
+  const ran = (id) => ctx.tools.some((t) => t.id === id && t.status === 'ok');
+  switch (c.needs) {
+    case 'live-tls': return ctx.live.some((l) => l.tools.some((t) => t.id === 'testssl' && t.status === 'ok')) ? null : why('no-live-tls');
+    case 'live-zap': return ctx.live.some((l) => l.tools.some((t) => t.id === 'zap-baseline' && t.status === 'ok')) ? null : why('no-live-zap');
+    case 'live-zap-https':
+      return ctx.live.some((l) => l.target?.scheme === 'https' && l.tools.some((t) => t.id === 'zap-baseline' && t.status === 'ok'))
+        ? null : why('no-live-zap-https');
+    case 'lockfile': return ran(c.tool) && ctx.coverage?.lockfiles?.length ? null : (ran(c.tool) ? why('no-lockfile') : why('tool-not-run', c.tool));
+    case 'express-or-nestjs': return ran(c.tool) && (ctx.stacks.express || ctx.stacks.nestjs) ? null : (ran(c.tool) ? why('not-express-nest') : why('tool-not-run', c.tool));
+    case 'express': return ran(c.tool) && ctx.stacks.express ? null : (ran(c.tool) ? why('not-express') : why('tool-not-run', c.tool));
+    case 'js-ts-code': {
+      const js = (ctx.coverage?.languages ?? []).some((l) => ['javascript', 'typescript'].includes(l.language) && l.files > 0 && l.code_rules);
+      return ran(c.tool) && js ? null : (ran(c.tool) ? why('no-js-ts') : why('tool-not-run', c.tool));
+    }
+    case 'live-nuclei': return ctx.live.some((l) => l.tools.some((t) => t.id === 'nuclei' && t.status === 'ok')) ? null : why('no-live-nuclei');
+    default: return why('unknown', c.needs);
+  }
+}
+
+// Pure: everything it needs is passed in, so it can be tested without running any tool.
+export function assess({ profile, map, scan, live = [], stacks }) {
+  const ctx = { tools: scan.tools ?? [], live, stacks, coverage: scan.coverage };
+  // Each saved result numbers its own findings from AUD-001. In one report an id must point to one finding, so the
+  // ones from `live` carry the host and port they came from.
+  const findings = [...(scan.findings ?? []),
+    ...live.flatMap((l) => (l.findings ?? []).map((f) => ({ ...f, id: `${l.target?.host}:${l.target?.port} ${f.id}` })))];
+  const relevantChecks = (id) => map.checks.filter((c) => c.asvs.includes(id));
+
+  const rows = profile.requirements.map((r) => {
+    const related = relevantChecks(r.id);
+    const hits = findings.filter((f) => related.some((c) => matches(f, c)));
+    if (hits.length) return { ...r, status: 'issues_found', findings: hits.map((f) => f.id), checks: related };
+    const applied = related.filter((c) => !notApplicable(c, ctx));
+    if (applied.length) return { ...r, status: 'partly_checked', checks: applied };
+    return {
+      ...r, status: 'not_checked', checks: [],
+      couldHelp: related.map((c) => { const w = notApplicable(c, ctx); return { tool: c.tool, why: w.text, whyCode: w.code, whyArg: w.arg, hint: map.hints?.[c.needs] ?? null }; }),
+    };
+  });
+
+  const asvsOf = (f) => [...new Set(map.checks.filter((c) => matches(f, c)).flatMap((c) => c.asvs))];
+  const outside = findings.filter((f) => !asvsOf(f).some((id) => profile.requirements.some((r) => r.id === id)));
+  const tools = [...ctx.tools.map((t) => ({ ...t, scope: 'project', where: 'project folder' })),
+    ...live.flatMap((l) => l.tools.map((t) => ({ ...t, where: `${l.target?.host}:${l.target?.port} (${l.date})` })))];
+  const failed = tools.filter((t) => t.status === 'failed');
+  const count = (s) => rows.filter((r) => r.status === s).length;
+  return {
+    rows, outside, tools, failed, findings, asvsOf,
+    summary: {
+      total: rows.length, issues: count('issues_found'), partly: count('partly_checked'), notChecked: count('not_checked'),
+      needDocument: rows.filter((r) => r.status === 'not_checked' && r.how === 'document').length,
+    },
+  };
+}
+
+const cell = (t) => String(t).replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
+
+export function clientMarkdown(a, { profile, scan, date, lang = 'en' }) {
+  const T = TEXT[lang];
+  if (!T) throw new Error(`unknown report language ${lang}: use ${LANGS.join(' or ')}`);
+  const s = a.summary;
+  const c = countBySeverity(a.findings);
+  const t = scan.target ?? {};
+  const L = [`# ${T.title}`, ''];
+  L.push(`${scan.generator} · ${date}` + (t.commit ? T.commit(t.commit) : T.notGit) + (t.uncommitted_changes ? T.uncommitted : ''), '');
+  L.push(T.measured(profile, s.total), '');
+  if (T.thaiNote) L.push(`> ${T.thaiNote}`, '');
+
+  L.push(`## ${T.inShort}`, '');
+  L.push(`- ${T.sumIssues(s.issues)}`);
+  L.push(`- ${T.sumPartly(s.partly)}`);
+  L.push(`- ${T.sumNot(s.notChecked, s.needDocument)}`);
+  L.push(`- ${T.sumAll(c)}`, '');
+
+  L.push(`## ${T.maySay}`, '');
+  const clean = !a.failed.length && c.critical === 0 && c.high === 0;
+  if (clean) {
+    L.push(T.cleanText([...new Set(a.tools.map((x) => `${x.id} ${x.version}`))].join(', '), date, t.commit, s.partly + s.issues, s.total,
+      profile.standard.replace('OWASP ', ''), profile.version, s.notChecked), '');
+  } else {
+    L.push(T.notClean + (a.failed.length ? T.someDidNotRun(a.failed.map((x) => `${x.id} (${x.error})`).join('; ')) : '') +
+      (c.critical || c.high ? T.toFix(c.critical + c.high) : ''), '');
+  }
+  L.push(T.neverMeets, '');
+
+  L.push(`## ${T.whatChecked}`, '', `| ${T.toolHead.join(' | ')} |`, '|---|---|---|---|');
+  for (const x of a.tools) {
+    const where = x.scope === 'project' ? T.project : x.where;
+    const res = x.status === 'ok' ? T.nFindings(x.findings ?? 0) : x.status === 'skipped' ? T.skipped(cell(x.note ?? '')) : T.didNotRun(cell(x.error ?? ''));
+    L.push(`| ${x.id} | ${x.version} | ${cell(where)} | ${res} |`);
+  }
+  L.push('');
+
+  if (a.findings.length) {
+    L.push(`## ${T.findings}`, '');
+    L.push(`| ${T.findHead.join(' | ')} |`, '|---|---|---|---|---|');
+    for (const f of a.findings) {
+      const ids = a.asvsOf(f);
+      const l1 = ids.filter((id) => profile.requirements.some((r) => r.id === id));
+      const other = ids.filter((id) => !l1.includes(id));
+      const ref = [...l1, ...other.map((id) => T.otherLevel(id, profile.levels[id] ?? '?'))].join(', ') || T.noneOutside;
+      L.push(`| ${f.id} | ${T.sev(f.severity.normalized)} | ${cell(f.title)} | ${cell(f.evidence?.[0]?.location ?? '')} | ${cell(ref)} |`);
+    }
+    L.push('');
+    if (a.outside.length) L.push(T.outside(a.outside.length, [...new Set(a.outside.map((f) => f.category))].join(', ')), '');
+  }
+
+  L.push(`## ${T.everyReq}`, '');
+  L.push(T.statusKey, '');
+  L.push(`| ${T.reqHead.join(' | ')} |`, '|---|---|---|---|');
+  for (const r of a.rows) {
+    let status; let detail;
+    if (r.status === 'issues_found') {
+      status = T.stIssue(r.findings.join(', '));
+      detail = r.checks.map((x) => T.covLimit(x.covers, x.limits)).join(' ');
+    } else if (r.status === 'partly_checked') {
+      status = T.stPartly;
+      detail = r.checks.map((x) => T.covLimit(x.covers, x.limits)).join(' ');
+    } else {
+      status = r.how === 'document' ? T.stDoc : T.stPerson;
+      detail = r.couldHelp.length
+        ? T.couldHelp([...new Set(r.couldHelp.map((h) => `${T.why[h.whyCode](h.whyArg)}${h.hint ? T.toAdd(h.hint) : ''}`))].join('; '))
+        : T.noTool;
+    }
+    L.push(`| ${r.id} | ${cell(r.text)} | ${status} | ${cell(detail)} |`);
+  }
+  L.push('');
+  L.push(`## ${T.couldNot}`, '');
+  L.push(`- ${T.cannot1}`, `- ${T.cannot2}`);
+  for (const g of scan.coverage?.gaps ?? []) L.push(`- ${g}`);
+  L.push('', `## ${T.source}`, '');
+  L.push(T.licenseLine(profile.license.notice, profile.license.url, profile.source.url, profile.source.sha256), '');
+  return L.join('\n');
+}

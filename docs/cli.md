@@ -354,3 +354,30 @@ nothing: tried in a container, the only files that changed were its own results 
 - Tried in containers only: Debian with a weak SSH setup gives the three SSH findings; Alpine and Debian without
   sshd give none. **A container is not a server**: it has no kernel, init or firewall of its own, and lynis
   reported a firewall inside one. Not yet tried on a real VPS.
+
+## `--report client`: a hand-over report against OWASP ASVS 5.0 Level 1 (0.0.20)
+
+```bash
+npx ai-secure-audit live dev.example.com --zap --nuclei   # optional: add the live results first
+npx ai-secure-audit scan . --report client         # also: --report simple,client
+npx ai-secure-audit scan . --report client --lang th   # the same report in Thai
+```
+
+`--lang th` writes the report in Thai. The Thai text is a translation made for this project, not an official OWASP one, and the report says so: if the meaning differs, the English ASVS wins. It changes only words: the rows, statuses and findings are the same as in the English report (a test compares them). Finding titles, file locations and messages from the tools stay in English. The Thai files (`profiles/asvs-5.0.0.th.json`, `profiles/asvs-5.0.0-l1-coverage.th.json`) are listed in `package.json` `files`; the requirement translation is CC BY-SA 4.0 like the English one, the coverage translation is Apache-2.0.
+
+Writes `report-client.md` next to `report.md`. It is for a person who is not a security person (a client, a manager). It goes through **all 70 Level 1 requirements** of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release) and gives each one one of three statuses:
+
+- **Problem found**: a tool reported a finding that belongs to that requirement.
+- **Partly checked, nothing found**: a tool looked at one part of the requirement and found nothing. **This is not a pass.** The row says what the tool looked at and what it cannot see.
+- **Not checked**: no tool looked at it. The row says whether it needs a person (code review or testing) or a document (the project's written rules), and, when a tool of this kit could cover part of it, what to run to add that (for example `npx ai-secure-audit live <host>`).
+
+How to read it honestly:
+
+- Of the 70 requirements, tools of this kit can touch 14, and only in part: output encoding for HTML (V1.2.1), parameterized queries (V1.2.4), no eval (V1.3.2), TLS (V12.1.1, V12.2.2), `.git` not served (V13.4.1), sensitive data in URLs (V14.2.1), libraries with known holes (V15.2.1), nosniff (V3.2.1), the Secure cookie attribute (V3.3.1), HSTS (V3.4.1), CORS (V3.4.2), brute force limits (V6.3.1) and one session lookup mistake (V7.2.1). The rest need a person. The report says so in its first lines and never says the application "meets" or "is compliant with" ASVS.
+- A requirement only counts as "partly checked" when the tool that covers it **ran successfully and applies to this project**. A tool that failed, a missing lockfile, a project that does not use Express or NestJS (where the route rules do not read), a project with no JavaScript or TypeScript code (where the SQL, HTML and eval rules do not read), a `live` run without `--nuclei` for the `.git` requirement, or a plain-http site for a rule about the `Secure` cookie attribute: all of these stay "Not checked", with the reason.
+- It reads the results of `live` runs saved in `.audit/out/live/` as well as the scan, so run `live` first if you want TLS and web headers included. Each result is shown with the host and the date of the file. A finding from `live` carries its host and port in its id (`dev.example.com:443 AUD-003`), so ids stay unique.
+- Findings that belong to no Level 1 requirement (a secret in the code, a weak certificate key, a Dockerfile or Docker Compose setting, a finding from `host`) are listed in the findings table as "none (outside this list)". They still need fixing: Level 1 does not list every problem.
+- The "What may be said about this check" block gives a sentence you can use only if every tool ran and there is no critical or high finding. Otherwise it tells you not to present the check as clean.
+- The Level 2 and 3 requirements are not looked at.
+
+`profiles/asvs-5.0.0-l1-coverage.json` is the table that says which check gives evidence for which requirement and with which limit. It is checked against the ASVS list and against the ASVS ids in the code rules by the tests, so a wrong requirement number fails the build. The ASVS text is © OWASP, CC BY-SA 4.0 (see the License section of the README).

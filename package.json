@@ -20,7 +20,11 @@
     "src/",
     "rules/",
     "config/targets.example.yml",
-    "tools.lock.json"
+    "tools.lock.json",
+    "profiles/asvs-5.0.0.json",
+    "profiles/asvs-5.0.0-l1-coverage.json",
+    "profiles/asvs-5.0.0.th.json",
+    "profiles/asvs-5.0.0-l1-coverage.th.json"
   ],
   "engines": {
     "node": ">=18"

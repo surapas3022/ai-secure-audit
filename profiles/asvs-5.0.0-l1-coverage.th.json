@@ -1,0 +1,83 @@
+{
+  "about": "คำแปลภาษาไทยของคอลัมน์ covers และ limits (เขียนโดยโปรเจกต์นี้ ใต้ Apache-2.0) ผูกกับแต่ละการตรวจด้วย tool|needs|ข้อ ASVS ไม่เปลี่ยนว่าตรวจอะไร",
+  "needs": {
+    "live-tls": "การตรวจ TLS แบบสด",
+    "live-zap": "การตรวจเว็บแบบสด",
+    "live-zap-https": "การตรวจเว็บแบบสดกับเว็บ https",
+    "lockfile": "lockfile ที่ osv-scanner อ่านได้",
+    "express-or-nestjs": "โปรเจกต์ Express หรือ NestJS (กฎอ่านได้แค่สองเฟรมเวิร์กนี้)",
+    "express": "โปรเจกต์ Express (กฎอ่านได้แค่ Express)",
+    "js-ts-code": "โค้ด JavaScript หรือ TypeScript ที่กฎอ่านได้",
+    "live-nuclei": "การตรวจสิ่งที่เปิดทิ้งไว้บนเว็บแบบสด"
+  },
+  "hints": {
+    "live-zap-https": "npx ai-secure-audit live <host> --zap (host ต้องเป็น https)",
+    "js-ts-code": "npx ai-secure-audit (ในโปรเจกต์ที่มีโค้ด JavaScript หรือ TypeScript)"
+  },
+  "checks": {
+    "testssl|live-tls|V12.1.1": {
+      "covers": "ตรวจว่า host และ port ที่ตรวจเปิดให้ใช้โปรโตคอลเก่า SSLv2, SSLv3, TLS 1.0 และ TLS 1.1 หรือไม่",
+      "limits": "ตรวจแค่ host และ port เดียว ไม่ได้ตรวจว่าเวอร์ชันใหม่สุดถูกเลือกก่อน"
+    },
+    "testssl|live-tls|V12.2.2": {
+      "covers": "ตรวจว่าใบรับรองเชื่อมโยงถึงหน่วยงานที่ไว้ใจได้ ตรงกับชื่อ host และยังไม่หมดอายุ",
+      "limits": "ความน่าเชื่อถือตัดสินจากที่เก็บใบรับรองที่มากับเครื่องมือตรวจ ตรวจแค่ host และ port เดียว"
+    },
+    "testssl|live-tls|V3.4.1": {
+      "covers": "ตรวจว่ามีการส่ง header HSTS หรือไม่",
+      "limits": "ไม่ได้ตรวจว่า header อยู่ในทุก response หรือว่า max-age อย่างน้อยหนึ่งปี"
+    },
+    "zap-baseline|live-zap-https|V3.4.1": {
+      "covers": "ตรวจว่าหน้าที่ตัวไล่ดู (crawler) เข้าถึงส่ง header HSTS หรือไม่",
+      "limits": "ดูเฉพาะหน้าที่ crawler เข้าถึง (ประมาณหนึ่งนาที ไม่ล็อกอิน) ไม่ได้ตรวจความยาวของ max-age"
+    },
+    "zap-baseline|live-zap-https|V3.3.1": {
+      "covers": "ตรวจว่า cookie ที่ถูกตั้งบนหน้าที่ crawler เข้าถึงมี attribute Secure หรือไม่",
+      "limits": "ดูเฉพาะ cookie ที่ถูกตั้งโดยไม่ล็อกอิน ไม่ได้ตรวจคำนำหน้าชื่อ __Host- / __Secure-"
+    },
+    "zap-baseline|live-zap|V3.4.2": {
+      "covers": "ตรวจว่า response ที่ crawler เห็นมีการตั้งค่า cross-origin (CORS) ที่อนุญาตทุก origin หรือไม่",
+      "limits": "ตรวจแบบ passive เท่านั้น คืออ่าน response ไม่ได้ลองส่ง request จาก origin อื่น"
+    },
+    "zap-baseline|live-zap|V3.2.1": {
+      "covers": "ตรวจว่า response มี X-Content-Type-Options: nosniff ซึ่งเป็นหนึ่งในมาตรการที่ข้อนี้ต้องการ",
+      "limits": "เป็นเพียงหนึ่งมาตรการจากหลายอย่าง ไม่ได้ตรวจว่าเนื้อหาถูกแสดงในบริบทที่ถูกต้องหรือไม่"
+    },
+    "zap-baseline|live-zap|V14.2.1": {
+      "covers": "ตรวจว่า URL ที่ crawler เข้าถึงมีข้อมูลที่ดูเหมือนข้อมูลสำคัญ (key, token) หรือไม่",
+      "limits": "ดูเฉพาะ URL ที่ crawler เข้าถึง และเฉพาะรูปแบบที่เครื่องมือรู้จัก"
+    },
+    "osv-scanner|lockfile|V15.2.1": {
+      "covers": "ตรวจว่าไลบรารีใน lockfile มีช่องโหว่ที่ประกาศแล้วหรือไม่",
+      "limits": "ไม่ได้ตรวจว่าทำตามกรอบเวลาอัปเดตที่เขียนไว้เองหรือไม่ และไม่ได้ตรวจไลบรารีที่ไม่อยู่ใน lockfile"
+    },
+    "opengrep|express-or-nestjs|V6.3.1": {
+      "covers": "ตรวจว่า route ของ Express หรือ NestJS ไม่มีการจำกัดจำนวน request ที่กฎมองเห็น",
+      "limits": "ใช้ได้เฉพาะ Express และ NestJS มองไม่เห็นการจำกัดที่ทำไว้ที่อื่น และไม่ได้ตัดสินว่าการจำกัดนั้นเข้มพอหรือไม่"
+    },
+    "opengrep|express|V7.2.1": {
+      "covers": "ตรวจว่าการค้นหา session ใน Express ถูกหลอกด้วยชื่อที่มีอยู่ในตัวภาษา เช่น `constructor` ได้หรือไม่",
+      "limits": "ตรวจความผิดพลาดเฉพาะอย่างเดียวในโค้ดสไตล์ Express ไม่ใช่การตรวจการออกแบบ session ทั้งระบบ"
+    },
+    "opengrep|express-or-nestjs|V2.4.1": {
+      "covers": "route ที่ใครก็เรียกซ้ำได้ไม่จำกัดโดยไม่ระบุตัวตน (anti-automation)",
+      "limits": "เป็นข้อกำหนดระดับ 2 จึงอยู่นอกรายการระดับ 1 ของรายงานนี้ แสดงไว้เพื่อไม่ให้ปัญหาหาย"
+    },
+    "opengrep|js-ts-code|V1.2.4": {
+      "covers": "ตรวจว่าค่าจาก request หรือพารามิเตอร์ของฟังก์ชันที่คุยกับฐานข้อมูล ถูกต่อเข้าไปในข้อความ SQL แบบดิบหรือไม่ (pg, mysql2, sqlite, Sequelize, Knex, TypeORM, คำสั่ง unsafe ของ Prisma)",
+      "limits": "เฉพาะ JavaScript และ TypeScript และเฉพาะ SQL แบบดิบ ไม่ตรวจ NoSQL และภาษา query อื่น ไม่เห็น client ฐานข้อมูลที่ตั้งชื่อสั้น ๆ อย่าง `c` และไม่ได้อ่านโค้ดที่เรียกฟังก์ชันนั้น"
+    },
+    "opengrep|js-ts-code|V1.2.1": {
+      "covers": "ตรวจว่าข้อความที่คนพิมพ์ (ดูจากชื่อตัวแปร เช่น name, comment, title) ถูกใส่ลง HTML โดยไม่ escape หรือไม่ ผ่านการเขียนแบบ innerHTML, dangerouslySetInnerHTML ของ React หรือ bypassSecurityTrust* ของ Angular",
+      "limits": "เฉพาะ JavaScript และ TypeScript และเฉพาะ HTML ไม่เห็นค่าที่ชื่ออื่น และไม่ตรวจบริบทอื่น (attribute, CSS, HTTP header) ไม่ได้อ่าน template ที่ปิดการ escape"
+    },
+    "opengrep|js-ts-code|V1.3.2": {
+      "covers": "ตรวจว่ามีการรันข้อความเป็นโค้ด JavaScript หรือไม่: eval, new Function, setTimeout หรือ setInterval ที่รับข้อความ, vm ของ Node",
+      "limits": "เฉพาะ JavaScript และ TypeScript ไม่ได้ดูว่าข้อความมาจากไหน ข้อความที่แอปเขียนเองก็ถูกรายงานด้วย และไม่ตรวจการรันโค้ดแบบอื่น (template engine, SpEL ในภาษาอื่น)"
+    },
+    "nuclei|live-nuclei|V13.4.1": {
+      "covers": "ตรวจว่า host ที่ตรวจเปิดให้ดาวน์โหลดไฟล์ในโฟลเดอร์ .git ได้หรือไม่ (config, log, credential, .gitignore, .gitmodules)",
+      "limits": "host เดียว เฉพาะ path ที่ template เหล่านี้ขอ และมองจากเครื่องที่รันเท่านั้น ไม่ตรวจ .svn หรือระบบเก็บโค้ดแบบอื่น และไม่ได้ดูว่าตัวแอปอ่านโฟลเดอร์นั้นได้หรือไม่"
+    }
+  }
+}

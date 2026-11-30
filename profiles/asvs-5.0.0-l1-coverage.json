@@ -1,0 +1,231 @@
+{
+  "about": "Which check of this kit gives partial evidence for which ASVS 5.0.0 requirement. Written by this project (Apache-2.0). A check listed here is never full verification of a requirement: `covers` says what it looks at, `limits` what it cannot see. A requirement that is not listed has no tool coverage at all.",
+  "standard": "OWASP ASVS",
+  "version": "5.0.0",
+  "needs": {
+    "live-tls": "the live TLS check",
+    "live-zap": "the live web check",
+    "live-zap-https": "the live web check against an https site",
+    "lockfile": "a lockfile that osv-scanner can read",
+    "express-or-nestjs": "an Express or NestJS project (the rules only read those frameworks)",
+    "express": "an Express project (the rule only reads Express)",
+    "js-ts-code": "JavaScript or TypeScript code that the code rules read",
+    "live-nuclei": "the live exposure check"
+  },
+  "checks": [
+    {
+      "asvs": [
+        "V12.1.1"
+      ],
+      "tool": "testssl",
+      "rules": [
+        "SSLv2",
+        "SSLv3",
+        "TLS1",
+        "TLS1_1"
+      ],
+      "needs": "live-tls",
+      "covers": "Whether the old protocol versions SSLv2, SSLv3, TLS 1.0 and TLS 1.1 are offered by the host and port that was checked.",
+      "limits": "One host and port. It does not check that the newest version is the preferred one."
+    },
+    {
+      "asvs": [
+        "V12.2.2"
+      ],
+      "tool": "testssl",
+      "rules": [
+        "cert_chain_of_trust",
+        "cert_trust",
+        "cert_subjectAltName",
+        "cert_expirationStatus"
+      ],
+      "needs": "live-tls",
+      "covers": "Whether the certificate chains to a trusted authority, matches the host name and is not expired.",
+      "limits": "Trust is judged with the certificate stores bundled in the check tool. One host and port."
+    },
+    {
+      "asvs": [
+        "V3.4.1"
+      ],
+      "tool": "testssl",
+      "rules": [
+        "HSTS"
+      ],
+      "needs": "live-tls",
+      "covers": "Whether the HSTS header is sent at all.",
+      "limits": "It does not check that the header is on every response, or that max-age is at least one year."
+    },
+    {
+      "asvs": [
+        "V3.4.1"
+      ],
+      "tool": "zap-baseline",
+      "rules": [
+        "10035"
+      ],
+      "needs": "live-zap-https",
+      "covers": "Whether pages the crawler visited send an HSTS header.",
+      "limits": "Only the pages the crawler reached (about one minute, no login). It does not check the max-age length."
+    },
+    {
+      "asvs": [
+        "V3.3.1"
+      ],
+      "tool": "zap-baseline",
+      "rules": [
+        "10011"
+      ],
+      "needs": "live-zap-https",
+      "covers": "Whether cookies set on the pages the crawler visited have the Secure attribute.",
+      "limits": "Only cookies set without logging in. It does not check the __Host- / __Secure- name prefix."
+    },
+    {
+      "asvs": [
+        "V3.4.2"
+      ],
+      "tool": "zap-baseline",
+      "rules": [
+        "10098"
+      ],
+      "needs": "live-zap",
+      "covers": "Whether responses the crawler saw show a cross-origin (CORS) setting that allows any origin.",
+      "limits": "Passive only: it reads responses, it does not try other origins."
+    },
+    {
+      "asvs": [
+        "V3.2.1"
+      ],
+      "tool": "zap-baseline",
+      "rules": [
+        "10021"
+      ],
+      "needs": "live-zap",
+      "covers": "Whether responses carry X-Content-Type-Options: nosniff, one of the controls this requirement asks for.",
+      "limits": "One control out of several. It does not check whether content is rendered in the right context."
+    },
+    {
+      "asvs": [
+        "V14.2.1"
+      ],
+      "tool": "zap-baseline",
+      "rules": [
+        "10024"
+      ],
+      "needs": "live-zap",
+      "covers": "Whether URLs the crawler visited carry data that looks sensitive (keys, tokens).",
+      "limits": "Only the URLs the crawler reached, and only patterns it recognises."
+    },
+    {
+      "asvs": [
+        "V15.2.1"
+      ],
+      "tool": "osv-scanner",
+      "rules": [
+        "*"
+      ],
+      "needs": "lockfile",
+      "covers": "Whether a library in the lockfiles has a published vulnerability.",
+      "limits": "It does not check whether your own written update time frames were met, or libraries that are not in a lockfile."
+    },
+    {
+      "asvs": [
+        "V6.3.1"
+      ],
+      "tool": "opengrep",
+      "rules": [
+        "express-route-no-rate-limit",
+        "nestjs-route-no-throttle"
+      ],
+      "needs": "express-or-nestjs",
+      "covers": "Whether Express or NestJS routes have no request limit that the rule can see.",
+      "limits": "Express and NestJS only. It cannot see a limit applied elsewhere, and it does not judge whether a limit is strict enough."
+    },
+    {
+      "asvs": [
+        "V7.2.1"
+      ],
+      "tool": "opengrep",
+      "rules": [
+        "express-session-lookup-plain-object"
+      ],
+      "needs": "express",
+      "covers": "Whether an Express session lookup can be passed by a built-in name such as `constructor`.",
+      "limits": "One specific mistake in Express-style code. It is not a check of the whole session design."
+    },
+    {
+      "asvs": [
+        "V2.4.1"
+      ],
+      "tool": "opengrep",
+      "rules": [
+        "express-vote-route-no-identity",
+        "express-route-no-rate-limit",
+        "nestjs-route-no-throttle"
+      ],
+      "needs": "express-or-nestjs",
+      "covers": "Routes that anyone can repeat without limit or identity (anti-automation).",
+      "limits": "ASVS Level 2 requirement: outside the Level 1 list of this report. Shown so the finding is not lost."
+    },
+    {
+      "asvs": [
+        "V1.2.4"
+      ],
+      "tool": "opengrep",
+      "rules": [
+        "sql-built-from-request",
+        "sql-built-from-parameter"
+      ],
+      "needs": "js-ts-code",
+      "covers": "Whether a value from the request, or a database helper's parameter, is written into the text of a raw SQL query (pg, mysql2, sqlite, Sequelize, Knex, TypeORM, Prisma unsafe calls).",
+      "limits": "JavaScript and TypeScript only, raw SQL only. NoSQL and other query languages are not checked, a database client with a short name such as `c` is not seen, and a helper's callers are not read."
+    },
+    {
+      "asvs": [
+        "V1.2.1"
+      ],
+      "tool": "opengrep",
+      "rules": [
+        "js-html-from-user-text"
+      ],
+      "needs": "js-ts-code",
+      "covers": "Whether text people type (judged by names such as name, comment, title) is put into HTML without escaping, through innerHTML-style writes, React dangerouslySetInnerHTML or Angular bypassSecurityTrust*.",
+      "limits": "JavaScript and TypeScript only, HTML only. Values with other names and other contexts (attributes, CSS, HTTP headers) are not checked; templates that turn escaping off are not read."
+    },
+    {
+      "asvs": [
+        "V1.3.2"
+      ],
+      "tool": "opengrep",
+      "rules": [
+        "js-code-from-text"
+      ],
+      "needs": "js-ts-code",
+      "covers": "Whether text is run as JavaScript code: eval, new Function, setTimeout or setInterval with a string, Node vm.",
+      "limits": "JavaScript and TypeScript only. It does not judge where the text comes from, so text the app wrote itself is reported too; other dynamic execution (template engines, SpEL in other languages) is not checked."
+    },
+    {
+      "asvs": [
+        "V13.4.1"
+      ],
+      "tool": "nuclei",
+      "rules": [
+        "git-config",
+        "git-exposure",
+        "git-logs-exposure",
+        "git-credentials-disclosure",
+        "exposed-gitignore",
+        "exposed-gitmodules"
+      ],
+      "needs": "live-nuclei",
+      "covers": "Whether the host that was checked serves files from a .git folder (config, logs, credentials, .gitignore, .gitmodules).",
+      "limits": "One host, the paths these templates ask for, from where it ran. It does not check .svn or other source control, or whether the application itself can read the folder."
+    }
+  ],
+  "hints": {
+    "live-tls": "npx ai-secure-audit live <host>",
+    "live-zap": "npx ai-secure-audit live <host> --zap",
+    "live-zap-https": "npx ai-secure-audit live <host> --zap (the host must be https)",
+    "js-ts-code": "npx ai-secure-audit (in a project with JavaScript or TypeScript code)",
+    "live-nuclei": "npx ai-secure-audit live <host> --nuclei"
+  }
+}

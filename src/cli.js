@@ -6,6 +6,7 @@ import { live, liveSummary } from './live.js';
 import { host } from './host.js';
 import { countBySeverity } from './findings.js';
 import { reportSimple } from './report-simple.js';
+import { assess, clientMarkdown, detectStacks, LANGS, loadCoverageMap, loadProfile, readLiveResults } from './report-client.js';
 import { atOrAbove, SEVERITY_ORDER } from './findings.js';
 import { cacheDir, lockedTools, platformKey } from './tools.js';
 
@@ -27,6 +28,10 @@ Commands
 Options
   --json               print findings.json to stdout instead of the summary
   --report simple      also write report-simple.md: a short to-do list in plain words
+  --report client      also write report-client.md: a hand-over report against OWASP ASVS 5.0 Level 1 that says,
+                       for each of its 70 requirements, whether a tool found a problem, checked part of it, or did not check it
+                       (it also reads any "live" results already saved in .audit/out/live/). Use both: --report simple,client
+  --lang th            for --report client: write it in Thai (default: en). Finding titles stay in English
   --targets <file>     for live: the list of hosts you may check (default: targets.yml)
   --zap                for live: also run the ZAP baseline web check in Docker (passive: reads responses only)
   --nuclei             for live: also look for known exposures and misconfigurations with nuclei (no Docker; many ordinary requests, 25 a second)
@@ -41,7 +46,7 @@ Options
 Results are written to <path>/.audit/out/ (git-ignored automatically).`;
 
 function parseArgs(argv) {
-  const opts = { command: 'scan', path: '.', json: false, failOn: null, advanced: false, report: null, targets: 'targets.yml', allowProd: false, zap: false, nuclei: false, ports: false, noTls: false };
+  const opts = { command: 'scan', path: '.', json: false, failOn: null, advanced: false, report: null, lang: 'en', targets: 'targets.yml', allowProd: false, zap: false, nuclei: false, ports: false, noTls: false };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -55,6 +60,8 @@ function parseArgs(argv) {
     else if (a === '--targets') opts.targets = argv[++i];
     else if (a === '--report') opts.report = argv[++i];
     else if (a.startsWith('--report=')) opts.report = a.slice(9);
+    else if (a === '--lang') opts.lang = argv[++i];
+    else if (a.startsWith('--lang=')) opts.lang = a.slice(7);
     else if (a === '--fail-on') opts.failOn = argv[++i];
     else if (a.startsWith('--fail-on=')) opts.failOn = a.slice(10);
     else if (a === '-h' || a === '--help') opts.command = 'help';
@@ -64,7 +71,9 @@ function parseArgs(argv) {
   }
   if (opts.command === 'scan' && ['scan', 'retest', 'live', 'host', 'tools', 'init', 'mcp', 'help'].includes(rest[0])) opts.command = rest.shift();
   if (rest[0]) opts.path = rest[0];
-  if (opts.report && opts.report !== 'simple') throw new Error('--report must be: simple');
+  if (!LANGS.includes(opts.lang)) throw new Error(`--lang must be: ${LANGS.join(' or ')}`);
+  opts.reports = opts.report ? opts.report.split(',') : [];
+  if (opts.reports.some((r) => !['simple', 'client'].includes(r))) throw new Error('--report must be: simple, client or simple,client');
   if (opts.failOn && !SEVERITY_ORDER.slice(0, 4).includes(opts.failOn)) throw new Error(`--fail-on must be one of ${SEVERITY_ORDER.slice(0, 4).join(', ')}`);
   return opts;
 }
@@ -92,14 +101,20 @@ async function runScan(opts, { retest }) {
   const { root, out, result } = await scan(opts.path, { log, version: pkg.version });
   writeFileSync(join(out, 'report.md'), reportMarkdown(result, new Date().toISOString().slice(0, 10)));
   const date = new Date().toISOString().slice(0, 10);
-  if (opts.report === 'simple') writeFileSync(join(out, 'report-simple.md'), reportSimple(result, date));
+  if (opts.reports.includes('simple')) writeFileSync(join(out, 'report-simple.md'), reportSimple(result, date));
+  if (opts.reports.includes('client')) {
+    const profile = loadProfile(opts.lang);
+    const a = assess({ profile, map: loadCoverageMap(opts.lang), scan: result, live: readLiveResults(root), stacks: detectStacks(root) });
+    writeFileSync(join(out, 'report-client.md'), clientMarkdown(a, { profile, scan: result, date, lang: opts.lang }));
+  }
   const r = relative(process.cwd(), out);
   const outRel = (r && !r.startsWith('..') ? r : out).split('\\').join('/');
 
   if (opts.json) process.stdout.write(JSON.stringify(result, null, 2) + '\n');
   else {
     process.stdout.write(consoleSummary(result, outRel) + '\n');
-    if (opts.report === 'simple') process.stdout.write(`\nPlain to-do list: ${outRel}/report-simple.md\n`);
+    if (opts.reports.includes('simple')) process.stdout.write(`\nPlain to-do list: ${outRel}/report-simple.md\n`);
+    if (opts.reports.includes('client')) process.stdout.write(`\nClient report: ${outRel}/report-client.md\n`);
     if (prev) {
       const d = compare(prev, result);
       writeFileSync(join(out, 'retest.json'), JSON.stringify({
