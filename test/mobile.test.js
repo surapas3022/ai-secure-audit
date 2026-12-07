@@ -16,6 +16,7 @@ const report = {
       { title: 'Clear text traffic is Enabled For App[android:usesCleartextTraffic=true]', description: 'The app sends plain http.', section: 'manifest' },
     ],
     warning: [
+      { title: 'Base config is configured to trust system certificates', description: 'Android default.', section: 'network' },
       { title: 'Activity (com.example.shop.PayActivity) is not Protected. [android:exported=true]', description: 'Any app can open it.', section: 'manifest' },
       { title: 'Broadcast Receiver (androidx.profileinstaller.ProfileInstallReceiver) is Protected by a permission', description: 'x', section: 'manifest' },
       { title: 'The App uses an insecure Random Number Generator.', description: 'Use SecureRandom.\nhttps://x\n\nFiles:\ndefpackage/tk.java\n', section: 'code' },
@@ -38,6 +39,7 @@ test('mobile: library code and library components are left out and counted, the 
   assert.equal(sql.fix, 'Raw SQL.');
   assert.equal(sql.severity.normalized, 'medium');
   assert.ok(!titles.includes('The App logs information.'), 'info items are not findings');
+  assert.ok(!titles.some((t) => t.includes('trust system certificates')), 'Android\'s default is not a finding');
   assert.equal(r.findings.find((f) => f.title.startsWith('Application signed')).severity.normalized, 'high');
   assert.equal(r.flutter, true);
 });

@@ -5,6 +5,8 @@
 // Java finding is library code.
 
 const SEV = { high: 'high', warning: 'medium' };
+// Android's own default, nothing to change: MobSF lists it as a warning, which would only be noise.
+const NOT_A_PROBLEM = /^Base config is configured to trust system certificates/;
 const LIBRARY_COMPONENT = /^(androidx|android|com\.android|com\.google|io\.flutter|kotlin|kotlinx|dev\.fluttercommunity)\./;
 
 // Files MobSF lists under "Files:" in a code finding.
@@ -30,6 +32,7 @@ export function mobsfFindings(report) {
   let library = 0;
   for (const [level, normalized] of Object.entries(SEV)) {
     for (const item of report?.appsec?.[level] ?? []) {
+      if (NOT_A_PROBLEM.test(item.title ?? '')) continue;
       const description = item.description ?? '';
       let where = `${item.section} in the APK`;
       if (item.section === 'code') {
