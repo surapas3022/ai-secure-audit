@@ -380,7 +380,7 @@ How to read it honestly:
 - The "What may be said about this check" block gives a sentence you can use only if every tool ran and there is no critical or high finding. Otherwise it tells you not to present the check as clean.
 - The Level 2 and 3 requirements are not looked at.
 
-### AI observations, after a second AI tried to disprove them (not released yet)
+### AI observations, after a second AI tried to disprove them (0.0.21)
 
 A tool cannot see most of what Level 1 asks (one user reaching another user's data, sessions that outlive a deleted account). An AI reading the code can find some of it, and it also invents some. So the report takes AI observations only through a challenge: a second AI, in a fresh context, gets only the claim and where it is, and tries to show it is false.
 

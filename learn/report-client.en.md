@@ -41,7 +41,7 @@ cd demo-client
 node ../ai-secure-audit/bin/ai-secure-audit.js scan . --report client
 ```
 
-Add `--lang th` for a Thai report. Both languages have the same requirements and statuses on every line. Open `.audit/out/report-client.md`. On 30 November 2026 the summary read:
+Add `--lang th` for a Thai report. Both languages have the same requirements and statuses on every line. Open `.audit/out/report-client.md`. On 7 December 2026 the summary read:
 
 ```text
 ## In short
@@ -50,9 +50,12 @@ Add `--lang th` for a Thai report. Both languages have the same requirements and
 - **3** requirements: a tool checked part of it and found nothing (this is not a pass)
 - **66** requirements: not checked by any tool (4 of them are about written documents), so a person has to check them
 - All findings: **0 critical · 1 high · 0 medium · 0 low**
+- AI observations: none were given (no `.audit/ai-findings.json`), so nothing was reviewed beyond the tools
 ```
 
 The number to remember is 66 of 70 with no tool check at all. That is not a weakness of the example. Any app looks about the same, because the tools in this kit can touch only 14 requirements, and only in part.
+
+The last line is about AI observations: things an AI found while reading the code, such as one user opening another user's data, which tools cannot see. The report counts them only when there is a `.audit/ai-findings.json` and each one went through a challenge: a second AI, starting fresh without the first conversation, gets only the claim and where it is, and looks for something that already stops it (at least 3 different defences). It is counted only if none is found. An observation that was disproved, or never challenged, is not counted. The file format is in [docs/cli.md](../docs/cli.md). The example has no such file, so the report says so.
 
 ## The parts of the report, top to bottom
 
@@ -162,9 +165,9 @@ What the AI answers is a lead to check, not a finding.
 
 ## Good to know
 
-- **Some conditions come from `package.json`.** The Express and NestJS rules count as "partly checked" only when a `package.json` in the project lists `express` or `@nestjs/...`. The example has no `package.json`, so the report says V6.3.1 was not checked because "the project does not use Express or NestJS", even though the rules still found `AUD-001` in its code.
+- **The Express and NestJS rows follow the code.** These rules count as "partly checked" only when a JavaScript or TypeScript file the rules read imports `express` or `@nestjs/...` (being listed in `package.json` alone does not count). The example uses Node's own `node:http`, so the report says V6.3.1 was not checked because no code file the rules read imports Express or NestJS, even though the rules still found `AUD-001` in its code.
 - **Results change with the date.** The library vulnerability database grows every day, so a later run can find more problems in the same code. That is why the header shows the date and the commit.
-- **The report exists from ai-secure-audit 0.0.20.** If you see `--report must be: simple`, you have an older version: run `npx ai-secure-audit@latest scan . --report client`.
+- **The report exists from ai-secure-audit 0.0.20, and AI observations from 0.0.21.** If you see `--report must be: simple`, you have an older version: run `npx ai-secure-audit@latest scan . --report client`.
 
 ## What this report cannot see
 
