@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { rel } from '../paths.js';
 
-function cvssBand(score) {
+export function cvssBand(score) {
   const s = Number.parseFloat(score);
   if (Number.isNaN(s)) return null;
   if (s >= 9) return 'critical';
@@ -11,7 +11,7 @@ function cvssBand(score) {
   return 'info';
 }
 
-function compareVersions(a, b) {
+export function compareVersions(a, b) {
   const pa = a.split(/[.\-+]/).map((x) => (/^\d+$/.test(x) ? Number(x) : x));
   const pb = b.split(/[.\-+]/).map((x) => (/^\d+$/.test(x) ? Number(x) : x));
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {

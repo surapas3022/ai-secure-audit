@@ -4,6 +4,7 @@ import { scan, outDir } from './scan.js';
 import { reportMarkdown, consoleSummary } from './report.js';
 import { live, liveSummary } from './live.js';
 import { host } from './host.js';
+import { image } from './image.js';
 import { countBySeverity } from './findings.js';
 import { reportSimple } from './report-simple.js';
 import { readAiFindings } from './ai-findings.js';
@@ -22,6 +23,8 @@ Commands
   retest [path]   run the check again and compare with the last result
   live <host>     check the TLS of one host from your targets file (about 2 minutes; see docs/cli.md)
   host            run on your Linux server or VPS: check its settings with lynis and SSH password login (sudo recommended; changes nothing)
+  image <name|file.tar>  check a built container image: OS packages that have a fix, and secrets left in any layer
+                  (a local image is exported with docker save; never pulled, never run)
   tools           list pinned tool versions, licenses and the cache folder
   init            install the AI skills into this project (not available yet)
   mcp             run as an MCP server (not available yet)
@@ -72,7 +75,7 @@ function parseArgs(argv) {
     else if (a.startsWith('-')) throw new Error(`unknown option: ${a}`);
     else rest.push(a);
   }
-  if (opts.command === 'scan' && ['scan', 'retest', 'live', 'host', 'tools', 'init', 'mcp', 'help'].includes(rest[0])) opts.command = rest.shift();
+  if (opts.command === 'scan' && ['scan', 'retest', 'live', 'host', 'image', 'tools', 'init', 'mcp', 'help'].includes(rest[0])) opts.command = rest.shift();
   if (rest[0]) opts.path = rest[0];
   if (!LANGS.includes(opts.lang)) throw new Error(`--lang must be: ${LANGS.join(' or ')}`);
   opts.reports = opts.report ? opts.report.split(',') : [];
@@ -176,6 +179,18 @@ export async function main(argv) {
         const c = countBySeverity(result.findings);
         process.stdout.write(opts.json ? JSON.stringify(result, null, 2) + '\n'
           : `${result.generator} · host · ${result.target.hostname}${result.target.root ? '' : ' (not root)'}\n${c.critical} critical · ${c.high} high · ${c.medium} medium · ${c.low} low     report: ${r}/report.md\n` +
+            result.tools.filter((t) => t.status === 'failed').map((t) => `NOT RUN: ${t.id}: ${t.error}\n`).join(''));
+        if (result.tools.some((t) => t.status === 'failed')) return 2;
+        return opts.failOn && atOrAbove(result.findings, opts.failOn).length ? 1 : 0;
+      }
+      case 'image': {
+        if (opts.path === '.') throw new Error('image needs a local image name or a `docker save` file: npx ai-secure-audit image <name[:tag] | file.tar>');
+        const log = opts.json ? () => {} : (m) => process.stderr.write(`${m}\n`);
+        const { out, result } = await image(opts.path, { log, version: pkg.version });
+        const r = relative(process.cwd(), out).split('\\').join('/');
+        const c = countBySeverity(result.findings);
+        process.stdout.write(opts.json ? JSON.stringify(result, null, 2) + '\n'
+          : `${result.generator} · image · ${result.target.image}${result.target.os ? ` · ${result.target.os}` : ''}\n${c.critical} critical · ${c.high} high · ${c.medium} medium · ${c.low} low     report: ${r}/report.md\n` +
             result.tools.filter((t) => t.status === 'failed').map((t) => `NOT RUN: ${t.id}: ${t.error}\n`).join(''));
         if (result.tools.some((t) => t.status === 'failed')) return 2;
         return opts.failOn && atOrAbove(result.findings, opts.failOn).length ? 1 : 0;

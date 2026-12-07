@@ -109,7 +109,7 @@ and stack traces returned to users.
 | Layer | Tools | License | Standard |
 |---|---|---|---|
 | Dockerfile, CI config | hadolint, checkov | GPL-3.0, Apache-2.0 | CIS Docker Benchmark |
-| Container images, SBOM | trivy image, syft | Apache-2.0 | — |
+| Container image, with `image <name or docker save file>` (not released yet; no Docker needed for a file): OS packages that have a fix for the image's own OS release, and secrets in any layer, also ones deleted in a later step. Never pulls, never runs the image | osv-scanner (OS packages, offline database) + trivy (secret scanner only, no database) | Apache-2.0 | — |
 | Linux host, with `host` run on the server (0.0.19): security updates waiting, no firewall rules, SSH root login and password login | lynis 3.1.7 + `sshd -T` | GPL-3.0 | CIS |
 | TLS | testssl.sh | GPL-2.0 | Mozilla TLS guidelines |
 | Running web app / API | OWASP ZAP, nuclei | Apache-2.0, MIT | OWASP ASVS, OWASP API Security Top 10 |

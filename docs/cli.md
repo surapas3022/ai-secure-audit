@@ -32,6 +32,7 @@ The user only has to say something like:
 | `retest` | reruns with the same tool versions and compares with the last `findings.json` | as `scan` |
 | `init` | installs the skills for the AI assistants it finds, and adds a short note to `AGENTS.md` / `CLAUDE.md` | none |
 | `mcp` | runs a stdio MCP server with `scan` and `get_findings` tools (later) | as `scan` |
+| `image <name\|file.tar>` | checks a built container image: OS packages with a fix, secrets in any layer (not released yet) | downloads the OS's public vulnerability database; never pulls the image |
 | `tools` | lists tool versions, licenses and cache location | none |
 
 Options: `--report simple` (also write `report-simple.md`, a short to-do list in plain words: what is wrong, where, what to do; several advisories for one library become one item. Tested on macOS and Linux, not Windows), `--json` (print machine-readable output only), `--fail-on <critical|high|medium>` (for CI).
@@ -354,6 +355,35 @@ nothing: tried in a container, the only files that changed were its own results 
 - Tried in containers only: Debian with a weak SSH setup gives the three SSH findings; Alpine and Debian without
   sshd give none. **A container is not a server**: it has no kernel, init or firewall of its own, and lynis
   reported a firewall inside one. Not yet tried on a real VPS.
+
+## `image`: a built container image (not released yet)
+
+```bash
+npx ai-secure-audit image myapp:1.0          # a local image: exported with docker save first
+npx ai-secure-audit image myapp.tar          # a file made with docker save myapp:1.0 -o myapp.tar (no Docker needed)
+```
+
+`scan` reads the source: the Dockerfile and the lockfile. What ends up inside the built image is not the same thing:
+the base image brings its own OS packages, and a file copied in stays in its layer even after a later `rm`. `image`
+looks at the image itself. It never pulls from a registry (a name that is not a local image is an error) and never
+runs the image. Results go to `.audit/out/image/<name>/`.
+
+- **OS packages**: osv-scanner 2.7.0 `scan image --archive`, with offline databases as in `scan` (the package list
+  never leaves the machine; the first run downloads the OS's database, Debian about 90 MB, Alpine about 10 MB).
+  Only advisories that have a fixed version **for the image's own OS release** become findings: a record often lists
+  a fix that exists only in a newer release (Debian 13 or 14), which cannot be installed on Debian 12. The rest are
+  counted in one line ("N more ... have no fix yet"). One finding per source package (glibc), naming the binary
+  packages it is installed as (libc6, libc-bin).
+- **Secrets**: trivy 0.76.1 with the secret scanner only (`--scanners secret`), which needs no database. Every layer
+  is read, so a key copied in and deleted in a later step is still found. The matched text is never copied into
+  the results; trivy masks it in its own raw file.
+- Why not `trivy image` with its vulnerability scanner: it needs one database for every OS and language, 144 MB to
+  download and 1.8 GB on disk, refreshed every 24 hours. On Debian 12, Debian 13 and Alpine 3.22 images it found
+  the same fixable OS vulnerabilities as osv-scanner, CVE for CVE (5, 28 and 14). On Debian 11, which no longer
+  gets security updates, osv-scanner found 87 of trivy's 102 and gave no severity (shown as medium).
+- Not checked, and the report says so: whether the base OS still gets security updates; libraries inside the image
+  (npm, pip: `scan` checks the app's libraries from its lockfile, and the ones that came with the base image, such
+  as the npm inside `node:*` images, are not listed); the Dockerfile itself (`scan`); the running container.
 
 ## `--report client`: a hand-over report against OWASP ASVS 5.0 Level 1 (0.0.20)
 
