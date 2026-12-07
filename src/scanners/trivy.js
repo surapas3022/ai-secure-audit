@@ -6,8 +6,10 @@ export default {
   category: 'config',
 
   // --skip-check-update keeps the checks built into the pinned trivy version, so results do not drift.
+  // --skip-version-check --disable-telemetry: without them trivy asks Aqua for its latest version and sends
+  // anonymous usage data on every run (seen with --debug: "Running version check and sending anonymous telemetry").
   args(ctx, out) {
-    return ['config', '--format', 'json', '--output', out, '--skip-check-update', '--quiet',
+    return ['config', '--format', 'json', '--output', out, '--skip-check-update', '--skip-version-check', '--disable-telemetry', '--quiet',
       '--cache-dir', join(ctx.cache, 'trivy'),
       '--skip-dirs', '**/node_modules', '--skip-dirs', '**/.git', ctx.root];
   },

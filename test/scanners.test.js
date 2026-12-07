@@ -41,6 +41,11 @@ test('trivy: only failed checks', () => {
   assert.ok(f.every((x) => x.category === 'config'));
 });
 
+test('trivy: no version check and no usage data sent to Aqua', () => {
+  const a = trivy.args({ ...ctx, cache: '/c' }, '/o.json');
+  for (const flag of ['--skip-version-check', '--disable-telemetry', '--skip-check-update']) assert.ok(a.includes(flag), flag);
+});
+
 test('trivy: no report gives no findings', () => {
   assert.deepEqual(trivy.parse(null, ctx), []);
 });
