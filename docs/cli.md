@@ -32,8 +32,8 @@ The user only has to say something like:
 | `retest` | reruns with the same tool versions and compares with the last `findings.json` | as `scan` |
 | `init` | installs the skills for the AI assistants it finds, and adds a short note to `AGENTS.md` / `CLAUDE.md` | none |
 | `mcp` | runs a stdio MCP server with `scan` and `get_findings` tools (later) | as `scan` |
-| `image <name\|file.tar>` | checks a built container image: OS packages with a fix, secrets in any layer (not released yet) | downloads the OS's public vulnerability database; never pulls the image |
-| `mobile <app.apk>` | checks an Android app with MobSF in Docker (not released yet) | downloads the MobSF image once (about 750 MB); the check itself runs with no internet |
+| `image <name\|file.tar>` | checks a built container image: OS packages with a fix, secrets in any layer (0.0.22) | downloads the OS's public vulnerability database; never pulls the image |
+| `mobile <app.apk>` | checks an Android app with MobSF in Docker (0.0.22) | downloads the MobSF image once (about 750 MB); the check itself runs with no internet |
 | `tools` | lists tool versions, licenses and cache location | none |
 
 Options: `--report simple` (also write `report-simple.md`, a short to-do list in plain words: what is wrong, where, what to do; several advisories for one library become one item. Tested on macOS and Linux, not Windows), `--json` (print machine-readable output only), `--fail-on <critical|high|medium>` (for CI).
@@ -357,7 +357,7 @@ nothing: tried in a container, the only files that changed were its own results 
   sshd give none. **A container is not a server**: it has no kernel, init or firewall of its own, and lynis
   reported a firewall inside one. Not yet tried on a real VPS.
 
-## `image`: a built container image (not released yet)
+## `image`: a built container image (0.0.22)
 
 ```bash
 npx ai-secure-audit image myapp:1.0          # a local image: exported with docker save first
@@ -386,7 +386,7 @@ runs the image. Results go to `.audit/out/image/<name>/`.
   (npm, pip: `scan` checks the app's libraries from its lockfile, and the ones that came with the base image, such
   as the npm inside `node:*` images, are not listed); the Dockerfile itself (`scan`); the running container.
 
-## `mobile`: an Android app (not released yet)
+## `mobile`: an Android app (0.0.22)
 
 ```bash
 npx ai-secure-audit mobile build/app/outputs/flutter-apk/app-release.apk
