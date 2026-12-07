@@ -33,6 +33,7 @@ The user only has to say something like:
 | `init` | installs the skills for the AI assistants it finds, and adds a short note to `AGENTS.md` / `CLAUDE.md` | none |
 | `mcp` | runs a stdio MCP server with `scan` and `get_findings` tools (later) | as `scan` |
 | `image <name\|file.tar>` | checks a built container image: OS packages with a fix, secrets in any layer (not released yet) | downloads the OS's public vulnerability database; never pulls the image |
+| `mobile <app.apk>` | checks an Android app with MobSF in Docker (not released yet) | downloads the MobSF image once (about 750 MB); the check itself runs with no internet |
 | `tools` | lists tool versions, licenses and cache location | none |
 
 Options: `--report simple` (also write `report-simple.md`, a short to-do list in plain words: what is wrong, where, what to do; several advisories for one library become one item. Tested on macOS and Linux, not Windows), `--json` (print machine-readable output only), `--fail-on <critical|high|medium>` (for CI).
@@ -384,6 +385,30 @@ runs the image. Results go to `.audit/out/image/<name>/`.
 - Not checked, and the report says so: whether the base OS still gets security updates; libraries inside the image
   (npm, pip: `scan` checks the app's libraries from its lockfile, and the ones that came with the base image, such
   as the npm inside `node:*` images, are not listed); the Dockerfile itself (`scan`); the running container.
+
+## `mobile`: an Android app (not released yet)
+
+```bash
+npx ai-secure-audit mobile build/app/outputs/flutter-apk/app-release.apk
+```
+
+Reads a built `.apk` with [MobSF](https://github.com/MobSF/Mobile-Security-Framework-MobSF) 4.7.1 (GPL-3.0), static
+analysis only: the app is never installed or run. MobSF ships only as a Docker image, so this needs Docker; the image
+is pinned by digest (`docker_tools.mobsf`) and downloaded once (about 750 MB, 1.7 GB on disk). Results go to
+`.audit/out/mobile/<file>/`. A check takes about a minute.
+
+- **No internet for MobSF.** By default MobSF looks the app's package name up on Google Play, downloads tracker and
+  malware-domain lists, and calls any Firebase database and Remote Config it finds in the app with the app's own key.
+  Here it runs on a Docker network with no route out (`--internal`) and no published port; the app goes in with
+  `docker cp` and the API is called from inside the container with a random key. Container and network are removed
+  afterwards.
+- **What becomes a finding:** the high and warning items of MobSF's summary (Android manifest, network security
+  config, signing certificate, the app's own code) and keys MobSF finds, by name only: the value is never copied.
+- **Left out:** items that point only at library code (AndroidX, Flutter, Google and other SDKs) or at a component a
+  library adds; the report gives the count. In a Flutter app all Java code is library code.
+- Not checked, and the report says so: the Dart code of a Flutter app (compiled into `libapp.so`: keys in the code,
+  tokens kept in `shared_preferences`, turning off certificate checks; `scan` has no Dart rules yet either); what the
+  app does when it runs and the server API; Google Play, tracker and bad-domain lookups (no internet); iOS apps.
 
 ## `--report client`: a hand-over report against OWASP ASVS 5.0 Level 1 (0.0.20)
 

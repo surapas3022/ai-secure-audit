@@ -381,5 +381,14 @@
         "linux-x64-musl"
       ]
     }
+  },
+  "docker_tools": {
+    "mobsf": {
+      "kind": "docker",
+      "version": "4.7.1",
+      "license": "GPL-3.0",
+      "repo": "https://github.com/MobSF/Mobile-Security-Framework-MobSF",
+      "image": "opensecurity/mobile-security-framework-mobsf@sha256:1b45341273da0e3e520a979903b5c75a5814d165e31e3093fe20540ae70dec96"
+    }
   }
 }

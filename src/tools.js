@@ -66,6 +66,11 @@ export function treeHash(files) {
   return h.digest('hex');
 }
 
+// Tools that only run as a pinned Docker image (no binary to download).
+export function dockerTools() {
+  return lock.docker_tools ?? {};
+}
+
 export function liveTools() {
   return lock.live_tools ?? {};
 }

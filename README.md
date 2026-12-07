@@ -113,7 +113,7 @@ and stack traces returned to users.
 | Linux host, with `host` run on the server (0.0.19): security updates waiting, no firewall rules, SSH root login and password login | lynis 3.1.7 + `sshd -T` | GPL-3.0 | CIS |
 | TLS | testssl.sh | GPL-2.0 | Mozilla TLS guidelines |
 | Running web app / API | OWASP ZAP, nuclei | Apache-2.0, MIT | OWASP ASVS, OWASP API Security Top 10 |
-| Flutter mobile app | MobSF, opengrep | GPL-3.0, LGPL-2.1 | OWASP MASVS |
+| Android app, with `mobile <app.apk>` (not released yet): cleartext traffic, trusted user certificates, debug signing, old Android versions, app backup, screens other apps can open, keys in resources. Runs offline; the Dart code of a Flutter app is not read | MobSF in Docker (about 750 MB to download) | GPL-3.0 | OWASP MASVS |
 
 Every tool sends traffic only to hosts listed in `.audit/targets.yml`, and production hosts get passive checks only.
 
