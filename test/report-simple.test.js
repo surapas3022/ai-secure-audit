@@ -63,3 +63,10 @@ test('both reports and the text for the AI name sign-in, sign-up and password re
   assert.match(full.slice(full.indexOf('## What this check could not see')), /sign-in, sign-up and password reset/);
   assert.match(consoleSummary(result, '.audit/out'), /Not checked: .*sign-in, sign-up and password reset/);
 });
+
+test('the full report says the secret check can miss plain-word, short and JSON-form secrets', async () => {
+  const { reportMarkdown } = await import('../src/report.js');
+  const result = { generator: 'ai-secure-audit 0', target: { git: false }, tools: [], notices: [], notes: [], findings: [], coverage: { gaps: [] } };
+  const full = reportMarkdown(result, '2026-01-01');
+  assert.match(full.slice(full.indexOf('## What this check could not see')), /ordinary word, a short value, or in JSON form \(JWK\)/);
+});

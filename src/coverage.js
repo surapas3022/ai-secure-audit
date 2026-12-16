@@ -171,6 +171,13 @@ export const NOT_LOOKED_FOR = [
   'redirects or server-side requests to a URL the user chose',
   'folders served as file lists',
   'passwords stored with a fast hash such as MD5 or SHA-1',
+  'values written to logs without cleaning them (log injection)',
+  'protections that are missing or turned off: CSRF checks, security headers, cookie flags (httpOnly, secure) and HTTPS',
+  'personal data stored without encryption',
+  'regular expressions that can hang the server (ReDoS)',
+  'XML read in a way that loads outside files (XXE)',
+  'routes with no sign-in check (including ones hidden only in the front end, or with the check turned off by a comment) and rate limits keyed on a header the client can set',
+  'replies from a chatbot or another user shown as markdown or HTML',
 ];
 
 const extOf = (name) => (name.includes('.') ? name.slice(name.lastIndexOf('.')).toLowerCase() : '');

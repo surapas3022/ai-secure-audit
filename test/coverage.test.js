@@ -154,7 +154,7 @@ test('coverage: a TypeScript project is told how few code rules ran and what was
     for (const r of all) assert.ok(gap.includes(r.summary), r.id);
     for (const item of NOT_LOOKED_FOR) assert.ok(gap.includes(item), item);
     // Pinned: an item leaves this list only when a rule covers it, together with this test.
-    for (const word of ['NoSQL', 'shell commands', 'XSS', 'redirects', 'file lists', 'MD5']) assert.ok(gap.includes(word), word);
+    for (const word of ['NoSQL', 'shell commands', 'XSS', 'redirects', 'file lists', 'MD5', 'log injection', 'CSRF', 'security headers', 'cookie flags', 'HTTPS', 'personal data stored without encryption', 'ReDoS', 'XXE', 'no sign-in check', 'keyed on a header', 'markdown']) assert.ok(gap.includes(word), word);
     assert.match(gap, /SQL text built from request values/);
     assert.match(gap, /SQL text built from a function parameter/);
     assert.match(gap, /text run as code \(eval, new Function/);
