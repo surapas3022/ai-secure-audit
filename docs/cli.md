@@ -58,15 +58,6 @@ Options: `--report simple` (also write `report-simple.md`, a short to-do list in
 - In a git repository gitleaks runs twice, over the commits and over the current files, so a key that is not committed
   yet is still found. Files git ignores are left out, except build output (`dist/`, `build/`, `.next/static/`,
   `.output/public/`, `.svelte-kit/output/client/`), because that is what gets deployed. Files over 20 MB are skipped.
-- gitleaks also gets four extra rules from `config/gitleaks-secret-rules.toml` for a secret **written in the code**, which
-  its own rules miss because the value is a short text, not a known key format: a secret setting that falls back to a text
-  (`process.env.JWT_SECRET || 'text'`, `os.getenv("SECRET_KEY", "text")`, `${X:-text}`), a secret-named variable set to a text
-  (`SECRET_KEY = "text"`, `[]byte("text")`), a secret value in a Dockerfile, compose file or `.env` file, and a password
-  inside a database address. They are not applied to build output (`dist`, `build`, `.next/static`) or to test folders and
-  test files. Measured on 20 apps that an AI wrote and that no rule was tuned on: gitleaks alone found 0, with the rules 39
-  (37 of them real) and about half of the secrets an AI reader listed. Known gaps: the password of a starter account passed
-  as an argument (`createUser('admin', 'pass')`), an example value such as `your-secret-key` in `.env` and compose files
-  (left out on purpose), and a rule that also matches a call such as `createUser(name, password, 'user')` (2 of 39).
 - opengrep runs only this kit's own rules from `rules/` (one `.yml` per rule, with a test file of the same name beside
   it; `opengrep scan --test rules/` runs them). Rules from the Semgrep Registry are not used: their license is not open
   source. Files git ignores are scanned too, except installed and generated code (`node_modules/`, `dist/`, `build/`,

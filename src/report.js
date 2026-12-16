@@ -128,7 +128,7 @@ export function reportMarkdown(result, date) {
   lines.push('- How sign-in, sign-up and password reset work (for example a role the sign-up form can set, a reset question anyone can guess, or a login that skips a check)');
   lines.push('- Database rules such as Supabase row-level security or Firebase security rules (planned)');
   lines.push('- Anything about the live server or website');
-  lines.push('- Some passwords and keys: the secret check (gitleaks) knows key formats, long random-looking values, and a secret setting whose value is written in the code (for example `JWT_SECRET || \'text\'`, `ENV JWT_SECRET=text`, a password inside a database address). It does not see the password of a starter account passed as an argument (for example `createUser(\'admin\', \'pass\')`), a key in JSON form (JWK), an example value such as your-secret-key in a .env or compose file, or anything in a test folder. Search for words such as secret, password and key by hand');
+  lines.push('- Passwords and keys written as an ordinary word, a short value, or in JSON form (JWK) or a settings file: the secret check (gitleaks) recognises known key formats and long random-looking values only, so search for words such as secret, password and key by hand');
   for (const g of result.coverage?.gaps ?? []) lines.push(`- ${g}`);
   lines.push('');
   lines.push('## Tools');

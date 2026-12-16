@@ -1,10 +1,6 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { rel } from '../paths.js';
-
-// Extra rules for a secret written in the code (config/gitleaks-secret-rules.toml). gitleaks' own rules miss these.
-const SECRET_RULES = readFileSync(new URL('../../config/gitleaks-secret-rules.toml', import.meta.url), 'utf8');
-const WRITTEN_RULE_IDS = new Set(['secret-fallback-in-code', 'secret-assigned-in-code', 'secret-in-container-or-env-file', 'password-in-connection-url']);
 
 const SKIP_PATHS = [
   '(^|/)node_modules/',
@@ -36,11 +32,6 @@ const FIX = {
   built: 'This is build output, which is what gets deployed, and on a website it is sent to every visitor. Rotate ' +
     'this key at the provider, keep it on the server only (call the provider from your backend), then rebuild.',
 };
-// For a value the code itself ships with: it is not a key someone leaked, it is the key the app uses when nothing else is set.
-const WRITTEN_FIX = 'The code ships with this value, so anyone who can read the code, the image or the repository knows it. ' +
-  'If you deploy without setting your own, this is the real secret. Make the app refuse to start when the value is not set, ' +
-  'put a long random one in an environment variable on the server, and if this value was ever used on a live system, ' +
-  'change it there too. If this value is only a sample, do not use it as a default.';
 const MAYBE_FALSE_ALARM = 'This may be a false alarm: minified code often looks like a key, so check the value first. If it is a real key: ';
 
 export default {
@@ -57,7 +48,6 @@ export default {
       'description = "dependency and output folders"',
       `paths = [${paths.map((p) => `'''${p}'''`).join(', ')}]`,
       '',
-      SECRET_RULES,
     ].join('\n');
     const file = join(ctx.rawDir, 'gitleaks.toml');
     writeFileSync(file, config);
@@ -97,8 +87,6 @@ export default {
       if (fromFiles) inFiles.add(`${leak.RuleID}:${file}`);
       const kind = fileKind(file);
       if (kind === 'internal') continue;
-      // Minified build output looks like a secret written in the code; the source it came from is scanned anyway.
-      if (kind === 'built' && WRITTEN_RULE_IDS.has(leak.RuleID)) continue;
       // A file git ignores stays on this machine. Build output is the exception: it gets deployed.
       if (fromFiles && kind === 'source' && ctx.isIgnored?.(file)) continue;
       const key = `gitleaks:${leak.RuleID}:${file}:${leak.StartLine}`;
@@ -121,8 +109,7 @@ export default {
       const built = kind === 'built';
       const notCommitted = Boolean(ctx.isGit) && !inHistory && !built && !ctx.isCommitted?.(file);
       const guess = built && leak.RuleID === 'generic-api-key';
-      const written = WRITTEN_RULE_IDS.has(leak.RuleID);
-      const fix = written ? WRITTEN_FIX : built ? FIX.built : notCommitted ? FIX.notCommitted : FIX.committed;
+      const fix = built ? FIX.built : notCommitted ? FIX.notCommitted : FIX.committed;
       return {
       fingerprint: key,
       category: 'secret',
