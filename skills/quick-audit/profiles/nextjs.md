@@ -31,6 +31,19 @@ If the project uses Supabase, read [the Supabase profile](supabase.md) too: ther
 - **Calls that cost money or can be guessed.** AI, email and SMS calls, sign-in and codes with no limit per user.
 - **Cached pages.** One user's data in something cached for everyone (`unstable_cache`, `use cache`, `revalidate`, `force-static`).
 
+## Library holes that name a "Server Function endpoint"
+
+Several Next.js advisories (denial of service, 2025-12 and later) say the request goes to a Server Function or Server Action. An app
+with an `app/` folder and none of its own can still be reached, depending on the version in the lockfile:
+
+- **Before 14.2.34, 15.0.6, 15.1.10, 15.2.7, 15.3.7, 15.4.9, 15.5.8 or 16.0.9** (each for its own line, and every 13): yes. A `POST` to any
+  page with a `Next-Action` header and a `multipart/form-data` body is decoded before Next.js looks whether that action exists. No sign-in needed.
+- **From those versions on, and 16.1 and later:** no, if the app has no `"use server"` at all: the request is refused first. Then it is an update to make.
+  With even one action it can be reached.
+
+Read in the source of each version, and tried on empty apps with 14.2.5, 14.2.35 and 15.5.28 on 2026-12-21: this shows that the body
+reaches the decoder, not that a given advisory works. Several with the same request and the same update are one item.
+
 ## The topics on the list
 
 | Topic | Look for |
