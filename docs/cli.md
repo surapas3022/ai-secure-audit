@@ -36,7 +36,9 @@ The user only has to say something like:
 | `mobile <app.apk>` | checks an Android app with MobSF in Docker (0.0.22) | downloads the MobSF image once (about 750 MB); the check itself runs with no internet |
 | `tools` | lists tool versions, licenses and cache location | none |
 
-Options: `--report simple` (also write `report-simple.md`, a short to-do list in plain words: what is wrong, where, what to do; several advisories for one library become one item. Tested on macOS and Linux, not Windows), `--json` (print machine-readable output only), `--fail-on <critical|high|medium>` (for CI).
+**npm lockfiles with no download addresses.** Some `package-lock.json` files have no `resolved` line (the address a library was downloaded from): npm leaves it out with `omit-lockfile-registry-resolved`, and sometimes when the lockfile is made from a `node_modules` folder that is already there. osv-scanner takes such a library for a local one and reports nothing for it. Up to 0.0.23 this check passed that on as "0 findings" with no warning. From 0.0.24 those libraries are written to a copy in `.audit/out/raw/` with the public npm address filled in, and the copy is checked too. Your lockfile is not changed, and nothing is sent anywhere. Run the check again if you used an earlier version.
+
+Options: `--report simple` (also write `report-simple.md`, a short to-do list in plain words: what is wrong, where, what to do; several advisories for one library become one item. `--lang th` writes it in Thai), `--json` (print machine-readable output only), `--fail-on <critical|high|medium>` (for CI).
 
 ## Tools
 
@@ -424,9 +426,10 @@ is pinned by digest (`docker_tools.mobsf`) and downloaded once (about 750 MB, 1.
 npx ai-secure-audit live dev.example.com --zap --nuclei   # optional: add the live results first
 npx ai-secure-audit scan . --report client         # also: --report simple,client
 npx ai-secure-audit scan . --report client --lang th   # the same report in Thai
+npx ai-secure-audit scan . --report simple --lang th   # the short to-do list in Thai
 ```
 
-`--lang th` writes the report in Thai. The Thai text is a translation made for this project, not an official OWASP one, and the report says so: if the meaning differs, the English ASVS wins. It changes only words: the rows, statuses and findings are the same as in the English report (a test compares them). Finding titles, file locations and messages from the tools stay in English. The Thai files (`profiles/asvs-5.0.0.th.json`, `profiles/asvs-5.0.0-l1-coverage.th.json`) are listed in `package.json` `files`; the requirement translation is CC BY-SA 4.0 like the English one, the coverage translation is Apache-2.0.
+`--lang th` writes the report in Thai. The Thai text is a translation made for this project, not an official OWASP one, and the report says so: if the meaning differs, the English ASVS wins. It changes only words: the rows, statuses and findings are the same as in the English report (a test compares them). Finding titles, file locations and messages from the tools stay in English. In the short to-do list (`--report simple`) what to do is in Thai when this project has a translation: secrets, library upgrades, the kit's own code rules, and the most common Dockerfile and Docker Compose advice. Any other text from a tool stays in English and is marked so. A translation is matched to the English sentence word for word, so a sentence that changes is shown in English, never guessed (`profiles/simple-fixes.th.json`). No Thai reader outside the project has checked the wording yet. The Thai files (`profiles/asvs-5.0.0.th.json`, `profiles/asvs-5.0.0-l1-coverage.th.json`) are listed in `package.json` `files`; the requirement translation is CC BY-SA 4.0 like the English one, the coverage translation is Apache-2.0.
 
 Writes `report-client.md` next to `report.md`. It is for a person who is not a security person (a client, a manager). It goes through **all 70 Level 1 requirements** of [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0_release) and gives each one one of three statuses:
 

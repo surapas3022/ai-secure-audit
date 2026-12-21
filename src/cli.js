@@ -41,7 +41,8 @@ Options
                        (it also reads any "live" results already saved in .audit/out/live/, and AI observations in
                        .audit/ai-findings.json: only those a second AI could not disprove are counted, and they never
                        change the exit code). Use both: --report simple,client
-  --lang th            for --report client and init: write in Thai (default: en). Finding titles stay in English
+  --lang th            for --report (simple and client) and init: write in Thai (default: en). Finding titles, and fixes
+                       that have no translation, stay in English
   --targets <file>     for live: the list of hosts you may check (default: targets.yml)
   --zap                for live: also run the ZAP baseline web check in Docker (passive: reads responses only)
   --nuclei             for live: also look for known exposures and misconfigurations with nuclei (no Docker; many ordinary requests, 25 a second)
@@ -111,7 +112,7 @@ async function runScan(opts, { retest }) {
   const { root, out, result } = await scan(opts.path, { log, version: pkg.version });
   writeFileSync(join(out, 'report.md'), reportMarkdown(result, new Date().toISOString().slice(0, 10)));
   const date = new Date().toISOString().slice(0, 10);
-  if (opts.reports.includes('simple')) writeFileSync(join(out, 'report-simple.md'), reportSimple(result, date));
+  if (opts.reports.includes('simple')) writeFileSync(join(out, 'report-simple.md'), reportSimple(result, date, opts.lang));
   let ai = null;
   if (opts.reports.includes('client')) {
     const profile = loadProfile(opts.lang);

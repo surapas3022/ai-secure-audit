@@ -23,7 +23,7 @@ function fileKind(file) {
   return PLAIN_OUTPUT.test(file) ? 'built' : 'source';
 }
 
-const FIX = {
+export const FIX = {
   committed: 'Revoke or rotate this key at the provider first. Then remove it from the code and load it from an ' +
     'environment variable on the server. Deleting it from the code is not enough: it stays in git history.',
   notCommitted: 'Move this key out of the code before you commit: load it from an environment variable on the ' +
@@ -32,7 +32,7 @@ const FIX = {
   built: 'This is build output, which is what gets deployed, and on a website it is sent to every visitor. Rotate ' +
     'this key at the provider, keep it on the server only (call the provider from your backend), then rebuild.',
 };
-const MAYBE_FALSE_ALARM = 'This may be a false alarm: minified code often looks like a key, so check the value first. If it is a real key: ';
+export const MAYBE_FALSE_ALARM = 'This may be a false alarm: minified code often looks like a key, so check the value first. If it is a real key: ';
 
 export default {
   id: 'gitleaks',

@@ -89,7 +89,8 @@ export async function scan(target, { log = () => {}, version }) {
           throw new Error(`exit code ${r.status}: ${(r.stderr || r.stdout || '').trim().split('\n').slice(-3).join(' ')}`);
         }
         const data = existsSync(pass.rawFile) ? JSON.parse(readFileSync(pass.rawFile, 'utf8') || 'null') : null;
-        json = pass.name ? [...(json ?? []), ...(data ?? []).map((item) => ({ ...item, pass: pass.name }))] : data;
+        if (s.merge && json) json = s.merge(json, data);
+        else json = pass.name ? [...(json ?? []), ...(data ?? []).map((item) => ({ ...item, pass: pass.name }))] : data;
       }
       if (s.filesRead) librariesRead = new Set(s.filesRead(json, ctx));
       if (s.codeRead) codeRead = s.codeRead(json, ctx);

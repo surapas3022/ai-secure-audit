@@ -1,0 +1,160 @@
+{
+  "about": "คำแปลภาษาไทยของข้อความ \"ต้องทำอะไร\" จับคู่ด้วยข้อความอังกฤษที่ตรงทุกตัวอักษร ข้อความที่โปรเจกต์นี้เขียนเอง (gitleaks: และ rule:) มี test ตรวจว่ายังตรงกับต้นฉบับ ข้อความของ trivy และ KICS แปลเฉพาะข้อที่ระบุไว้ ถ้าเครื่องมือเปลี่ยนคำ จะไม่จับคู่และรายงานจะแสดงอังกฤษพร้อมป้ายบอก ไม่เดาแปล",
+  "entries": [
+    {
+      "source": "gitleaks:committed",
+      "en": "Revoke or rotate this key at the provider first. Then remove it from the code and load it from an environment variable on the server. Deleting it from the code is not enough: it stays in git history.",
+      "th": "ไปยกเลิกหรือเปลี่ยนคีย์นี้ที่ผู้ให้บริการก่อน แล้วค่อยเอาออกจากโค้ดและเปลี่ยนไปอ่านจากค่าที่ตั้งไว้บนเซิร์ฟเวอร์ (environment variable) การลบออกจากโค้ดอย่างเดียวไม่พอ เพราะมันยังอยู่ในประวัติของ git"
+    },
+    {
+      "source": "gitleaks:committed+maybe",
+      "en": "This may be a false alarm: minified code often looks like a key, so check the value first. If it is a real key: Revoke or rotate this key at the provider first. Then remove it from the code and load it from an environment variable on the server. Deleting it from the code is not enough: it stays in git history.",
+      "th": "อาจเป็นการแจ้งเตือนผิด เพราะโค้ดที่ถูกบีบอัด (minified) มักดูคล้ายคีย์ ให้ตรวจค่านั้นก่อน ถ้าเป็นคีย์จริง: ไปยกเลิกหรือเปลี่ยนคีย์นี้ที่ผู้ให้บริการก่อน แล้วค่อยเอาออกจากโค้ดและเปลี่ยนไปอ่านจากค่าที่ตั้งไว้บนเซิร์ฟเวอร์ (environment variable) การลบออกจากโค้ดอย่างเดียวไม่พอ เพราะมันยังอยู่ในประวัติของ git"
+    },
+    {
+      "source": "gitleaks:notCommitted",
+      "en": "Move this key out of the code before you commit: load it from an environment variable on the server, and keep the file that holds it in .gitignore. If the key was ever shared or pasted anywhere else, rotate it at the provider too.",
+      "th": "ย้ายคีย์นี้ออกจากโค้ดก่อน commit โดยอ่านจากค่าที่ตั้งไว้บนเซิร์ฟเวอร์ (environment variable) และเก็บไฟล์ที่ใส่คีย์ไว้ใน .gitignore ถ้าคีย์เคยถูกแชร์หรือวางไว้ที่อื่น ให้เปลี่ยนคีย์ที่ผู้ให้บริการด้วย"
+    },
+    {
+      "source": "gitleaks:notCommitted+maybe",
+      "en": "This may be a false alarm: minified code often looks like a key, so check the value first. If it is a real key: Move this key out of the code before you commit: load it from an environment variable on the server, and keep the file that holds it in .gitignore. If the key was ever shared or pasted anywhere else, rotate it at the provider too.",
+      "th": "อาจเป็นการแจ้งเตือนผิด เพราะโค้ดที่ถูกบีบอัด (minified) มักดูคล้ายคีย์ ให้ตรวจค่านั้นก่อน ถ้าเป็นคีย์จริง: ย้ายคีย์นี้ออกจากโค้ดก่อน commit โดยอ่านจากค่าที่ตั้งไว้บนเซิร์ฟเวอร์ (environment variable) และเก็บไฟล์ที่ใส่คีย์ไว้ใน .gitignore ถ้าคีย์เคยถูกแชร์หรือวางไว้ที่อื่น ให้เปลี่ยนคีย์ที่ผู้ให้บริการด้วย"
+    },
+    {
+      "source": "gitleaks:built",
+      "en": "This is build output, which is what gets deployed, and on a website it is sent to every visitor. Rotate this key at the provider, keep it on the server only (call the provider from your backend), then rebuild.",
+      "th": "นี่คือไฟล์ที่ build ออกมา ซึ่งเป็นสิ่งที่ถูกนำขึ้นใช้งานจริง และถ้าเป็นเว็บไซต์ ไฟล์นี้จะถูกส่งให้ผู้เข้าชมทุกคน ให้เปลี่ยนคีย์นี้ที่ผู้ให้บริการ เก็บไว้บนเซิร์ฟเวอร์เท่านั้น (เรียกผู้ให้บริการจาก backend ของคุณ) แล้ว build ใหม่"
+    },
+    {
+      "source": "gitleaks:built+maybe",
+      "en": "This may be a false alarm: minified code often looks like a key, so check the value first. If it is a real key: This is build output, which is what gets deployed, and on a website it is sent to every visitor. Rotate this key at the provider, keep it on the server only (call the provider from your backend), then rebuild.",
+      "th": "อาจเป็นการแจ้งเตือนผิด เพราะโค้ดที่ถูกบีบอัด (minified) มักดูคล้ายคีย์ ให้ตรวจค่านั้นก่อน ถ้าเป็นคีย์จริง: นี่คือไฟล์ที่ build ออกมา ซึ่งเป็นสิ่งที่ถูกนำขึ้นใช้งานจริง และถ้าเป็นเว็บไซต์ ไฟล์นี้จะถูกส่งให้ผู้เข้าชมทุกคน ให้เปลี่ยนคีย์นี้ที่ผู้ให้บริการ เก็บไว้บนเซิร์ฟเวอร์เท่านั้น (เรียกผู้ให้บริการจาก backend ของคุณ) แล้ว build ใหม่"
+    },
+    {
+      "source": "rule:express-route-no-rate-limit",
+      "en": "A short script can repeat it thousands of times: guess passwords or codes, or create as many accounts or voters as it likes. Add a per-IP or per-account limit (for example express-rate-limit, or a counter in the handler) and lock out after repeated failures. If a limiter is applied somewhere this rule cannot see (another file, the reverse proxy), confirm it actually covers this route.",
+      "th": "สคริปต์สั้น ๆ เรียกซ้ำได้เป็นพันครั้ง เพื่อเดารหัสผ่านหรือรหัส หรือสร้างบัญชีหรือผู้โหวตได้ไม่จำกัด ให้เพิ่มการจำกัดต่อ IP หรือต่อบัญชี (เช่น express-rate-limit หรือตัวนับใน handler) และล็อกเมื่อพลาดซ้ำ ๆ ถ้ามีตัวจำกัดอยู่ที่อื่นที่กฎนี้มองไม่เห็น (ไฟล์อื่น หรือ reverse proxy) ให้ยืนยันว่ามันครอบคลุม route นี้จริง"
+    },
+    {
+      "source": "rule:express-session-lookup-plain-object",
+      "en": "Every plain object already has keys such as \"constructor\", \"toString\" and \"__proto__\", so a request that sends one of those names passes the check without knowing any real token. Store sessions in a Map or an object made with Object.create(null), check with Object.hasOwn first, or look up a hash of the token (which also keeps raw tokens out of storage).",
+      "th": "object ธรรมดาทุกตัวมีคีย์ติดมาอยู่แล้ว เช่น \"constructor\", \"toString\" และ \"__proto__\" ดังนั้น request ที่ส่งชื่อเหล่านั้นมาจะผ่านการตรวจโดยไม่ต้องรู้ token จริง ให้เก็บ session ใน Map หรือ object ที่สร้างด้วย Object.create(null) ตรวจด้วย Object.hasOwn ก่อน หรือค้นหาจากแฮชของ token (ซึ่งช่วยไม่ให้ token ดิบถูกเก็บไว้ด้วย)"
+    },
+    {
+      "source": "rule:express-vote-route-no-identity",
+      "en": "Anyone can call it again and again with a short script, so the count means nothing. Tie each vote to an identity the server issued (a sign-in, a one-time code, a token from a join step that is itself limited), keep one vote per identity on the server, and add a per-IP limit. Remembering \"already voted\" in the browser (localStorage, a cookie the server does not check) does not stop a script.",
+      "th": "ใครก็เรียกซ้ำไปเรื่อย ๆ ด้วยสคริปต์สั้น ๆ ได้ ผลนับเลยไม่มีความหมาย ให้ผูกทุกโหวตกับตัวตนที่เซิร์ฟเวอร์ออกให้ (การล็อกอิน รหัสใช้ครั้งเดียว หรือ token จากขั้นตอนเข้าร่วมที่มีการจำกัดอยู่แล้ว) เก็บให้หนึ่งตัวตนมีหนึ่งโหวตที่ฝั่งเซิร์ฟเวอร์ และเพิ่มการจำกัดต่อ IP การจำ \"โหวตแล้ว\" ไว้ในเบราว์เซอร์ (localStorage หรือ cookie ที่เซิร์ฟเวอร์ไม่ตรวจ) ไม่ช่วยกันสคริปต์"
+    },
+    {
+      "source": "rule:nestjs-route-no-throttle",
+      "en": "A short script can repeat it thousands of times: guess passwords or codes, or create as many accounts as it likes. Add @nestjs/throttler: register ThrottlerGuard for the whole app (APP_GUARD) or put @Throttle on this route with a low limit, and lock out after repeated failures. If a limit is set somewhere this rule cannot see (the reverse proxy), confirm it actually covers this route.",
+      "th": "สคริปต์สั้น ๆ เรียกซ้ำได้เป็นพันครั้ง เพื่อเดารหัสผ่านหรือรหัส หรือสร้างบัญชีได้ไม่จำกัด ให้เพิ่ม @nestjs/throttler: ลงทะเบียน ThrottlerGuard ให้ทั้งแอป (APP_GUARD) หรือใส่ @Throttle ที่ route นี้พร้อมขีดจำกัดต่ำ และล็อกเมื่อพลาดซ้ำ ๆ ถ้ามีการจำกัดอยู่ที่อื่นที่กฎนี้มองไม่เห็น (reverse proxy) ให้ยืนยันว่ามันครอบคลุม route นี้จริง"
+    },
+    {
+      "source": "trivy:DS-0002",
+      "en": "Add 'USER <non root user name>' line to the Dockerfile",
+      "th": "เพิ่มบรรทัด 'USER <ชื่อผู้ใช้ที่ไม่ใช่ root>' ใน Dockerfile เพื่อไม่ให้แอปรันด้วยสิทธิ์ root"
+    },
+    {
+      "source": "trivy:DS-0026",
+      "en": "Add HEALTHCHECK instruction in Dockerfile",
+      "th": "เพิ่มคำสั่ง HEALTHCHECK ใน Dockerfile เพื่อให้ระบบรู้ว่าแอปยังทำงานอยู่หรือไม่"
+    },
+    {
+      "source": "rule:js-code-from-text",
+      "en": "If any part of that text can come from a person (a form, a URL, a saved profile, a file they upload), they can run their own code on your server or in other people's browsers: read secrets and files, change data, or take over the machine. Do not run text as code: parse data with JSON.parse, compute with ordinary functions, and pass a function to setTimeout instead of a string. Node's vm module is not a security boundary (its own docs say so), so moving eval into vm does not make it safe.",
+      "th": "ถ้าข้อความส่วนไหนมาจากคนอื่นได้ (ฟอร์ม, URL, โปรไฟล์ที่บันทึกไว้ หรือไฟล์ที่อัปโหลด) คนนั้นสั่งให้โค้ดของตัวเองทำงานบนเซิร์ฟเวอร์ของคุณหรือในเบราว์เซอร์ของคนอื่นได้ ทั้งอ่านรหัสลับกับไฟล์ แก้ข้อมูล หรือยึดเครื่อง อย่ารันข้อความเป็นโค้ด ให้อ่านข้อมูลด้วย JSON.parse คำนวณด้วยฟังก์ชันธรรมดา และส่งฟังก์ชันให้ setTimeout แทนข้อความ โมดูล vm ของ Node ไม่ได้กั้นเรื่องความปลอดภัย (เอกสารของ Node บอกไว้เอง) การย้าย eval ไปไว้ใน vm จึงไม่ช่วยให้ปลอดภัย"
+    },
+    {
+      "source": "rule:js-html-from-user-text",
+      "en": "If someone types <img src=x onerror=...> as their name, the browser runs it for everyone who opens the page: it can read what they see, act as them, or send their session away. Escape the text before it goes into HTML (a small esc() that replaces & < > \" ' with entities), or set it with textContent instead of innerHTML. If the field must hold formatted HTML, clean it with DOMPurify first.",
+      "th": "ถ้ามีคนตั้งชื่อตัวเองว่า <img src=x onerror=...> เบราว์เซอร์ของทุกคนที่เปิดหน้านี้จะรันมัน แล้วมันอ่านสิ่งที่เขาเห็น ทำอะไรแทนเขา หรือส่งการล็อกอินของเขาออกไปได้ ให้แปลงข้อความก่อนใส่ใน HTML (ฟังก์ชัน esc() สั้น ๆ ที่แทน & < > \" ' ด้วยรหัส HTML) หรือใส่ด้วย textContent แทน innerHTML ถ้าช่องนั้นต้องเก็บ HTML ที่จัดรูปแบบได้จริง ให้ล้างด้วย DOMPurify ก่อน"
+    },
+    {
+      "source": "rule:sql-built-from-parameter",
+      "en": "If any caller passes something a person typed (a form field, a URL, a header), for example a route in another file that calls this helper with req.body, that person can change the query: read every row, log in as anyone, or delete data. Find where this function is called and where the value comes from; whatever you find, send the value with a placeholder (db.query('... WHERE email = $1', [email]), '?' with mysql2 or sqlite, Sequelize replacements, or the tagged prisma.$queryRaw), and pick names that cannot be placeholders (a column to sort by) from a fixed list.",
+      "th": "ถ้ามีที่ไหนเรียกฟังก์ชันนี้ด้วยค่าที่คนพิมพ์มา (ช่องในฟอร์ม, URL หรือ header) เช่น route ในไฟล์อื่นที่ส่ง req.body เข้ามา คนนั้นจะเปลี่ยนคำสั่งฐานข้อมูลได้ ทั้งอ่านทุกแถว ล็อกอินเป็นใครก็ได้ หรือลบข้อมูล ให้หาว่าฟังก์ชันนี้ถูกเรียกจากไหนและค่ามาจากไหน และไม่ว่าจะเจออะไร ให้ส่งค่าแยกจากคำสั่งด้วยตัวแทนค่า (db.query('... WHERE email = $1', [email]), ใช้ '?' กับ mysql2 หรือ sqlite, replacements ของ Sequelize หรือ prisma.$queryRaw แบบ tagged) ส่วนชื่อที่ใช้ตัวแทนค่าไม่ได้ (เช่น คอลัมน์ที่ใช้เรียงลำดับ) ให้เลือกจากรายการที่กำหนดไว้ตายตัว"
+    },
+    {
+      "source": "rule:sql-built-from-request",
+      "en": "Someone can send a value such as ' OR '1'='1 or '; DROP TABLE users; -- and the database runs it as part of the query: read every row, log in as anyone, or change and delete data. Send the value apart from the SQL text with a placeholder: db.query('SELECT * FROM users WHERE email = $1', [email]) (pg), '?' with mysql2 or sqlite, replacements with Sequelize, or the tagged prisma.$queryRaw`... ${email}` instead of $queryRawUnsafe. Names that cannot be placeholders (a column to sort by) must be picked from a fixed list in the code.",
+      "th": "ใครก็ส่งค่าอย่าง ' OR '1'='1 หรือ '; DROP TABLE users; -- มาได้ แล้วฐานข้อมูลจะรันมันเป็นส่วนหนึ่งของคำสั่ง ทั้งอ่านทุกแถว ล็อกอินเป็นใครก็ได้ หรือแก้และลบข้อมูล ให้ส่งค่าแยกจากคำสั่ง SQL ด้วยตัวแทนค่า: db.query('SELECT * FROM users WHERE email = $1', [email]) (pg), ใช้ '?' กับ mysql2 หรือ sqlite, replacements ของ Sequelize หรือ prisma.$queryRaw`... ${email}` แบบ tagged แทน $queryRawUnsafe ส่วนชื่อที่ใช้ตัวแทนค่าไม่ได้ (เช่น คอลัมน์ที่ใช้เรียงลำดับ) ต้องเลือกจากรายการที่กำหนดไว้ตายตัวในโค้ด"
+    },
+    {
+      "source": "trivy:DS-0001",
+      "en": "Add a tag to the image in the 'FROM' statement",
+      "th": "ระบุเวอร์ชันที่แน่นอนในบรรทัด FROM ของ Dockerfile (เช่น node:22) แทน latest เพื่อให้รู้เสมอว่าใช้ตัวไหนอยู่"
+    },
+    {
+      "source": "trivy:DS-0004",
+      "en": "Remove 'EXPOSE 22' statement from the Dockerfile",
+      "th": "ลบบรรทัด 'EXPOSE 22' ออกจาก Dockerfile (พอร์ต 22 ใช้รีโมตเข้าเครื่อง แอปไม่จำเป็นต้องเปิด)"
+    },
+    {
+      "source": "trivy:DS-0005",
+      "en": "Use COPY instead of ADD",
+      "th": "ใช้ COPY แทน ADD ใน Dockerfile"
+    },
+    {
+      "source": "trivy:DS-0010",
+      "en": "Don't use sudo",
+      "th": "เอา sudo ออกจากคำสั่งใน Dockerfile"
+    },
+    {
+      "source": "trivy:DS-0021",
+      "en": "Add '-y' flag to 'apt-get'",
+      "th": "เติม -y หลัง apt-get install ใน Dockerfile ไม่อย่างนั้นการ build จะค้างรอคำตอบ"
+    },
+    {
+      "source": "trivy:DS-0029",
+      "en": "Add '--no-install-recommends' flag to 'apt-get'",
+      "th": "เติม --no-install-recommends หลัง apt-get install เพื่อไม่ให้ติดตั้งโปรแกรมที่ไม่ได้ใช้"
+    },
+    {
+      "source": "kics:1c1325ff-831d-43a1-973e-839ae57dfcc0",
+      "en": "There shouldn't be sensitive directory mounted as a volume",
+      "th": "อย่าต่อโฟลเดอร์สำคัญของเครื่องเข้าไปในคอนเทนเนอร์ (หัวข้อ volumes) ให้ต่อเฉพาะโฟลเดอร์ข้อมูลของแอป"
+    },
+    {
+      "source": "kics:487f4be7-3fd9-4506-a07a-eae252180c08",
+      "en": "Hardcoded secret key should not appear in source",
+      "th": "ย้ายรหัสผ่านออกจากไฟล์นี้ไปไว้ในไฟล์ .env ที่ไม่เข้า git แล้วอ้างด้วย ${ชื่อตัวแปร} ถ้ารหัสนี้ใช้งานจริงอยู่ ให้เปลี่ยนรหัสใหม่ด้วย"
+    },
+    {
+      "source": "kics:ae5b6871-7f45-42e0-bb4c-ab300c4d2026",
+      "en": "Docker compose file to have 'privileged' attribute set to false or not set",
+      "th": "ลบบรรทัด privileged: true เพราะมันให้คอนเทนเนอร์คุมเครื่องได้ทั้งเครื่อง"
+    },
+    {
+      "source": "kics:d6355c88-1e8d-49e9-b2f2-f8a1ca12c75b",
+      "en": "To not have docker socket named 'docker.sock' mounted in a volume",
+      "th": "ลบ docker.sock ออกจาก volumes เพราะใครที่เข้าคอนเทนเนอร์นี้ได้จะสั่ง Docker ทั้งเครื่องได้"
+    },
+    {
+      "source": "kics:071a71ff-f868-47a4-ac0b-3c59e4ab5443",
+      "en": "There shouldn't be network mode declared as host",
+      "th": "ลบ network_mode: host แล้วเปิดเฉพาะพอร์ตที่ต้องใช้ด้วย ports"
+    },
+    {
+      "source": "kics:451d79dc-0588-476a-ad03-3c7f0320abb3",
+      "en": "Docker compose file to have 'ports' attribute bound to a specific host interface.",
+      "th": "ถ้าพอร์ตนี้ใช้แค่ในเครื่อง (เช่น ฐานข้อมูล) ให้ใส่ 127.0.0.1: นำหน้า เช่น \"127.0.0.1:5432:5432\" ไม่อย่างนั้นเครื่องอื่นในเครือข่ายอาจต่อเข้ามาได้"
+    },
+    {
+      "source": "kics:610e266e-6c12-4bca-9925-1ed0cd29742b",
+      "en": "Docker compose file to have 'security_opt' attribute",
+      "th": "เพิ่ม security_opt: [\"no-new-privileges:true\"] ให้บริการนี้ เพื่อกันโปรแกรมข้างในเพิ่มสิทธิ์ตัวเอง"
+    },
+    {
+      "source": "kics:698ed579-b239-4f8f-a388-baa4bcb13ef8",
+      "en": "Healthcheck should be defined.",
+      "th": "เพิ่ม healthcheck ให้บริการนี้ เพื่อให้ Docker รู้ว่ามันยังทำงานอยู่หรือไม่"
+    },
+    {
+      "source": "kics:ce76b7d0-9e77-464d-b86f-c5c48e03e22d",
+      "en": "Docker compose file to have 'cap_drop' attribute",
+      "th": "เพิ่ม cap_drop: [\"ALL\"] ให้บริการนี้ แล้วลองเปิดแอปดูว่ายังใช้ได้ ถ้าไม่ได้ให้คืนเฉพาะสิทธิ์ที่จำเป็นด้วย cap_add"
+    }
+  ]
+}

@@ -105,7 +105,7 @@ test('libraries: the scanner lists the files it read, and listing clean librarie
   assert.deepEqual(osv.filesRead(json, { root }), ['api/package-lock.json']);
   assert.deepEqual(osv.filesRead({ results: [] }, { root }), []);
   assert.deepEqual(osv.parse(json, { root }), []);
-  assert.ok(osv.args({ root }, 'o.json').includes('--all-packages'));
+  assert.ok(osv.passes({ root }, root)[0].args.includes('--all-packages'));
 });
 
 test('libraries: both reports say it at the top and never say plain "Nothing found by these tools"', () => {

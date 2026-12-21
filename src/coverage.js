@@ -193,9 +193,14 @@ function walk(dir, rel, out, limit) {
   }
 }
 
-export function projectCoverage(root, { rulesDir = RULES_DIR, limit = 200_000 } = {}) {
+export function projectFiles(root, limit = 200_000) {
   const files = [];
   walk(root, '', files, limit);
+  return files;
+}
+
+export function projectCoverage(root, { rulesDir = RULES_DIR, limit = 200_000 } = {}) {
+  const files = projectFiles(root, limit);
   const covered = ruleLanguages(rulesDir);
   const rules = ruleSummaries(rulesDir);
   const counts = new Map();

@@ -1,6 +1,6 @@
 {
   "name": "ai-secure-audit",
-  "version": "0.0.23",
+  "version": "0.0.24",
   "description": "Free, open-source security check for apps built with AI. Runs pinned open-source scanners; no AI needed to run.",
   "license": "Apache-2.0",
   "repository": {
@@ -25,7 +25,8 @@
     "profiles/asvs-5.0.0.json",
     "profiles/asvs-5.0.0-l1-coverage.json",
     "profiles/asvs-5.0.0.th.json",
-    "profiles/asvs-5.0.0-l1-coverage.th.json"
+    "profiles/asvs-5.0.0-l1-coverage.th.json",
+    "profiles/simple-fixes.th.json"
   ],
   "engines": {
     "node": ">=18"
