@@ -1,7 +1,7 @@
 # CLI design: `npx ai-secure-audit`
 
 Status: `scan`, `retest` and `tools` work from a clone (`node bin/ai-secure-audit.js`) and from npm 0.0.1. Version 0.0.3 adds osv-scanner. Version 0.0.4 also marks a key taken out of a file that still exists as `(git history only)`, not only a key in a deleted file. Version 0.0.5 adds opengrep with the first rule of this kit. Version 0.0.6 adds rules for NestJS and for vote routes, and runs on Alpine Linux. Version 0.0.7 says in the report which languages and lockfiles were not checked or not tested. Version 0.0.8 points those languages to [the AI review prompt](ai-review-prompt.md). Version 0.0.9 adds a rule for session checks done on a plain object. Version 0.0.10 adds trivy config for Dockerfiles and other config files, and names Docker Compose files as not checked (trivy does not read them). v0.1 is not released yet.
-`init`, `mcp` and `--advanced` are not implemented.
+`mcp` and `--advanced` are not implemented.
 
 ## Who runs it
 
@@ -30,7 +30,7 @@ The user only has to say something like:
 | `scan [path]` | basic check of the project folder (default `.`) | downloads public vulnerability databases; never uploads code |
 | `scan --advanced` | adds the advanced tools; needs Docker | only to hosts in `.audit/targets.yml` |
 | `retest` | reruns with the same tool versions and compares with the last `findings.json` | as `scan` |
-| `init` | installs the skills for the AI assistants it finds, and adds a short note to `AGENTS.md` / `CLAUDE.md` | none |
+| `init [path]` | puts the quick-audit skill into the project for your AI assistant | none |
 | `mcp` | runs a stdio MCP server with `scan` and `get_findings` tools (later) | as `scan` |
 | `image <name\|file.tar>` | checks a built container image: OS packages with a fix, secrets in any layer (0.0.22) | downloads the OS's public vulnerability database; never pulls the image |
 | `mobile <app.apk>` | checks an Android app with MobSF in Docker (0.0.22) | downloads the MobSF image once (about 750 MB); the check itself runs with no internet |
@@ -167,6 +167,9 @@ Options: `--report simple` (also write `report-simple.md`, a short to-do list in
 Written to `.audit/out/` in the scanned project. The CLI writes `.audit/out/.gitignore` containing `*`, so results are
 never committed by accident.
 
+From 0.0.23 the CLI and the quick-audit skill also write `.audit/.gitignore`, unless there is one, so what an AI found
+(`.audit/ai-findings.json`, `.audit/quick/`) stays out of git too; `.audit/targets.yml` is not ignored.
+
 | File | For |
 |---|---|
 | `findings.json` | machines and AI; stable sort, so the same commit gives the same bytes |
@@ -206,18 +209,23 @@ The block is how the kit's rules reach assistants that have no skills installed.
 | 1 | scan finished; findings at or above `--fail-on` |
 | 2 | scan could not run, or a tool failed (the report says which; results are incomplete) |
 
-## `init`: where skills go
+## `init`: the skill for your AI assistant
 
-The SKILL.md format is shared, but each assistant reads a different folder. `init` writes project-level copies only,
-so nothing global changes:
+`npx ai-secure-audit init` copies the quick-audit skill into the project. Then ask your assistant "is my app safe?": it runs the
+scanners, reads the code, and writes a report that keeps the two apart. Express apps so far.
 
 | Assistant | Folder |
 |---|---|
 | Claude Code | `.claude/skills/` |
-| Codex, Antigravity, others that follow `.agents/` | `.agents/skills/` |
-| Cursor | to be confirmed at implementation time |
+| Codex, Cursor, Antigravity | `.agents/skills/` |
 
-Paths are checked against each assistant's official docs when `init` is written, not taken from this table.
+- Both folders are always written, so it does not matter which assistant you use. Cursor also reads `.claude/skills/` and may list
+  the skill twice; they are the same.
+- Only those two folders change. No network, nothing outside the project, no edit to `CLAUDE.md` or `AGENTS.md`.
+- Run it again after an update. Files you changed yourself, or that something else wrote, are never overwritten: the command names
+  them, installs nothing and exits with 2.
+- To remove it, delete `quick-audit`, `audit-coverage` and `authz-review` from both folders. The last two only hold files the skill
+  uses.
 
 ## GitHub Action
 

@@ -6,6 +6,7 @@ import { live, liveSummary } from './live.js';
 import { host } from './host.js';
 import { image } from './image.js';
 import { mobile } from './mobile.js';
+import { init, initSummary } from './init.js';
 import { countBySeverity } from './findings.js';
 import { reportSimple } from './report-simple.js';
 import { readAiFindings } from './ai-findings.js';
@@ -28,7 +29,8 @@ Commands
                   (a local image is exported with docker save; never pulled, never run)
   mobile <app.apk>  check an Android app with MobSF in Docker: settings, signing, keys (offline, the app never runs)
   tools           list pinned tool versions, licenses and the cache folder
-  init            install the AI skills into this project (not available yet)
+  init [path]     put the quick-audit skill into this project, so your AI assistant can check the app and explain the result
+                  (Claude Code, Codex, Cursor, Antigravity; Express apps so far; --lang th for Thai; run again to update)
   mcp             run as an MCP server (not available yet)
 
 Options
@@ -39,7 +41,7 @@ Options
                        (it also reads any "live" results already saved in .audit/out/live/, and AI observations in
                        .audit/ai-findings.json: only those a second AI could not disprove are counted, and they never
                        change the exit code). Use both: --report simple,client
-  --lang th            for --report client: write it in Thai (default: en). Finding titles stay in English
+  --lang th            for --report client and init: write in Thai (default: en). Finding titles stay in English
   --targets <file>     for live: the list of hosts you may check (default: targets.yml)
   --zap                for live: also run the ZAP baseline web check in Docker (passive: reads responses only)
   --nuclei             for live: also look for known exposures and misconfigurations with nuclei (no Docker; many ordinary requests, 25 a second)
@@ -209,7 +211,11 @@ export async function main(argv) {
         if (result.tools.some((t) => t.status === 'failed')) return 2;
         return opts.failOn && atOrAbove(result.findings, opts.failOn).length ? 1 : 0;
       }
-      case 'init':
+      case 'init': {
+        const r = init(opts.path, { version: pkg.version });
+        process[r.problems.length ? 'stderr' : 'stdout'].write(`${initSummary(r, opts.lang)}\n`);
+        return r.problems.length ? 2 : 0;
+      }
       case 'mcp':
         process.stderr.write(`\`${opts.command}\` is not available yet. See docs/cli.md.\n`);
         return 2;

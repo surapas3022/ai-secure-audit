@@ -27,6 +27,9 @@ export function committedUnchanged(root, file) {
   return g(['ls-files', '--error-unmatch', '--', file]) && g(['diff', '--quiet', 'HEAD', '--', file]);
 }
 
+// Same text as in skills/quick-audit/scripts/prepare.mjs, which must work without the CLI.
+export const AUDIT_IGNORE = '# Written by ai-secure-audit: results can show where the app is weak.\n.gitignore\nout/\nquick/\nai-findings.json\n';
+
 export function outDir(root) {
   return join(root, '.audit', 'out');
 }
@@ -40,6 +43,8 @@ export async function scan(target, { log = () => {}, version }) {
   mkdirSync(rawDir, { recursive: true });
   // Results can describe real weaknesses: keep them out of git.
   writeFileSync(join(out, '.gitignore'), '*\n');
+  // The same for what an AI writes next to it (the quick-audit skill). A file that is already there is the user's own.
+  try { writeFileSync(join(root, '.audit', '.gitignore'), AUDIT_IGNORE, { flag: 'wx' }); } catch (err) { if (err.code !== 'EEXIST') throw err; }
 
   const isGit = git(root, ['rev-parse', '--is-inside-work-tree']) === 'true';
   const ctx = {
