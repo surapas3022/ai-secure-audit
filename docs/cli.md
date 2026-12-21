@@ -214,7 +214,12 @@ The block is how the kit's rules reach assistants that have no skills installed.
 ## `init`: the skill for your AI assistant
 
 `npx ai-secure-audit init` copies the quick-audit skill into the project. Then ask your assistant "is my app safe?": it runs the
-scanners, reads the code, and writes a report that keeps the two apart. Express apps so far.
+scanners, reads the code, and writes a report that keeps the two apart. Express, Next.js and Supabase apps so far (Next.js and Supabase from
+0.0.25). An app can match more than one, and the assistant then reads the notes for each.
+
+With Supabase the browser talks to the database itself, so the rules in the database (row security) are the main protection. The skill
+reads them from the `.sql` files in the project. A table, function or file storage that the code uses but no `.sql` file defines is
+listed as **not checked**, with where to look in the Supabase dashboard. It does not connect to your Supabase project.
 
 | Assistant | Folder |
 |---|---|

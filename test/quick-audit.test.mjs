@@ -184,7 +184,7 @@ test('no script ends silently when the skills folder is a symlink', () => {
     const link = join(root, 'skills');
     symlinkSync(fileURLToPath(new URL('../skills', import.meta.url)), link, 'junction');
     for (const skill of ['quick-audit', 'audit-coverage', 'finding-challenge'].filter((s) => existsSync(join(link, s)))) {
-      for (const f of readdirSync(join(link, skill, 'scripts')).filter((x) => x.endsWith('.mjs') && x !== 'lib.mjs')) {
+      for (const f of readdirSync(join(link, skill, 'scripts')).filter((x) => x.endsWith('.mjs') && !['lib.mjs', 'stacks.mjs'].includes(x))) {
         const r = spawnSync(process.execPath, [join(link, skill, 'scripts', f)], { encoding: 'utf8', cwd: root });
         assert.ok(r.status !== 0 && (r.stdout + r.stderr).trim(), `${f}: exit ${r.status}, no output`);
       }

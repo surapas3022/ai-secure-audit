@@ -100,7 +100,7 @@ test('kics: pinned binary for every platform the kit supports, and a pinned quer
 // so it is not built there. The end-to-end scan checks the paths on Windows.
 test('kics: paths are from the root even when the root is reached through a symlink (macOS /tmp is /private/tmp)',
   { skip: process.platform === 'win32' && 'POSIX symlink case; the end-to-end scan covers Windows paths' }, async () => {
-  const { realpathSync, symlinkSync } = await import('node:fs');
+  const { realpathSync, symlinkSync, unlinkSync } = await import('node:fs');
   const real = realpathSync(mkdtempSync(join(tmpdir(), 'asa-kics-real-')));
   const link = `${real}-link`;
   symlinkSync(real, link, 'dir');
@@ -112,7 +112,7 @@ test('kics: paths are from the root even when the root is reached through a syml
       files: [{ file_name: fileName, line: 4 }, { file_name: 'sub/compose.yaml', line: 2 }] }] };
     assert.deepEqual(kics.parse(json, { root: link }).map((x) => x.evidence[0].location), ['compose.yaml:4', 'sub/compose.yaml:2']);
   } finally {
-    rmSync(link, { force: true });
+    unlinkSync(link); // rmSync refuses a link to a folder on Node 23.9
     rmSync(real, { recursive: true, force: true });
   }
 });

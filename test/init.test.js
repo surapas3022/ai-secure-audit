@@ -50,10 +50,20 @@ test('the installed scripts run from both folders and do not list themselves', (
     const run = (s) => spawnSync(process.execPath, [join(folder, 'quick-audit', 'scripts', s), '.'], { cwd: root, encoding: 'utf8' });
     const p = run('prepare.mjs');
     assert.equal(p.status, 0, p.stderr);
-    assert.match(p.stdout, /routes: 1 .* files to read: 1 /);
+    assert.match(p.stdout, /ways in: 1 .* files to read: 1 /);
     assert.match(run('finish.mjs').stdout, /^NOT DONE/);
     assert.equal(readFileSync(join(root, '.audit', '.gitignore'), 'utf8'), AUDIT_IGNORE, 'the skill and the CLI must write the same file');
   }
+}));
+
+test('the installed scripts cover Next.js with Supabase, and name a table that is in no .sql file', () => temp((root) => {
+  init(root, { version: '1' });
+  put(join(root, 'app', 'api', 'notes', 'route.ts'), "import { NextResponse } from 'next/server';\nimport { createClient } from '@supabase/supabase-js';\nexport async function GET() {\n  return NextResponse.json(await createClient(a, b).from('notes').select());\n}\n");
+  const p = spawnSync(process.execPath, [join(FOLDERS[0][0], 'quick-audit', 'scripts', 'prepare.mjs'), '.'], { cwd: root, encoding: 'utf8' });
+  assert.equal(p.status, 0, p.stderr);
+  const list = readFileSync(join(root, '.audit', 'quick', 'read.md'), 'utf8');
+  assert.match(list, /GET \/api\/notes @ app\/api\/notes\/route\.ts:3/);
+  assert.match(list, /table: notes .*NOT IN ANY \.sql FILE/);
 }));
 
 test('a second run changes nothing, also after git rewrote the line endings', () => temp((root) => {

@@ -36,7 +36,7 @@ Use this section when someone points you at this repository and asks you to chec
 | `npx ai-secure-audit --json` | Print `findings.json` to stdout |
 | `npx ai-secure-audit --fail-on high` | Exit 1 if a finding is at or above that level (for CI) |
 | `npx ai-secure-audit tools` | List pinned tool versions |
-| `npx ai-secure-audit init` | Put the quick-audit skill into the project (Express apps so far), so you can also read the code |
+| `npx ai-secure-audit init` | Put the quick-audit skill into the project (Express, Next.js and Supabase apps so far), so you can also read the code |
 
 `mcp` and `--advanced` are not available yet.
 

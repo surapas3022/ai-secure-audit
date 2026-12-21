@@ -11,15 +11,24 @@ import { inventory } from '../../audit-coverage/scripts/inventory.mjs';
 import { listEndpoints } from '../../audit-coverage/scripts/endpoints.mjs';
 import { PATTERNS, looksLikeTest } from '../../audit-coverage/scripts/cross-check.mjs';
 import { readFileSync, splitLines } from '../../audit-coverage/scripts/lib.mjs';
+import { callableFunctions, nextEntries, supabaseEntries } from './stacks.mjs';
 
 const JS_TS = /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i;
 const importOf = (name) => new RegExp(`(?:\\brequire\\s*\\(|\\bimport\\s*\\(|\\bfrom|^\\s*import)\\s*['"\`]${name}['"\`]`, 'm');
 
-// One entry per profile file. A profile is chosen by what the code imports, not by package.json: a listed package may be unused.
+// One entry per profile file, and a project can match several. A profile is chosen by what the code imports, not by package.json: a listed package may be unused.
 const PROFILES = [{
   id: 'express', files: JS_TS, imports: importOf('express'),
   app: ['sign-in and tokens', 'password storage', 'secrets and default values', 'starter accounts', 'CORS', 'security headers and cookies',
     'errors and logs', 'what the page shows (XSS)', 'container and deployment', 'versions past end of support'],
+}, {
+  id: 'nextjs', files: JS_TS, imports: importOf('next(?:/[\\w./-]+)?'), entries: nextEntries,
+  app: ['proxy, middleware and layouts', 'sign-in and tokens', 'secrets and NEXT_PUBLIC values', 'props sent to client components',
+    'redirects and outside addresses', 'CORS', 'security headers and cookies', 'what the page shows (XSS)', 'limits', 'errors and logs', 'versions past end of support'],
+}, {
+  // Also "npm:@supabase/..." and "https://esm.sh/@supabase/...", which edge functions use.
+  id: 'supabase', files: JS_TS, imports: importOf('[^\'"`]*@supabase/[^\'"`]*'), entries: supabaseEntries,
+  app: ['secret key', 'columns a user can change about themselves', 'sign-in settings', 'live updates (realtime)', 'database match'],
 }];
 
 // Lines that look like a route but were not read as one, with their numbers. `app.use(...)` mounts a router or middleware: it is not
@@ -37,7 +46,8 @@ export function prepare(root) {
   // The kit's own skills, once installed in the project, are not part of the user's app.
   const kit = (path) => /^\.(?:claude|agents|cursor)\//.test(path);
   inv.files = inv.files.filter((f) => !kit(f.path));
-  const own = inv.files.filter((f) => !looksLikeTest(f.path));
+  // Database files are often kept in scripts/: they are the app's rules, not a helper script.
+  const own = inv.files.filter((f) => !looksLikeTest(f.path) || (/\.sql$/i.test(f.path) && !looksLikeTest(f.path.replace(/(^|\/)scripts?\//gi, '$1'))));
   const chosen = PROFILES.map((p) => ({ ...p, because: own.find((f) => p.files.test(f.path) && p.imports.test(readFileSync(join(inv.root, f.path), 'utf8')))?.path }))
     .filter((p) => p.because);
   const { endpoints, unparsed } = listEndpoints(inv);
@@ -47,7 +57,10 @@ export function prepare(root) {
   const mounted = own.filter((f) => serves(f.path)).flatMap((f) => splitLines(readFileSync(join(inv.root, f.path), 'utf8'))
     .flatMap((t, i) => { const m = /^\s*[\w$.]+\.use\s*\(\s*(?:(['"`])(\/[^'"`]*)\1|express\.static|\w*(?:[Rr]oute(?:r|s)|[Aa]pp)\w*\s*\))/.exec(t); return m ? [{ file: f.path, line: i + 1, code: t.trim().slice(0, 120) }] : []; }));
   // Routers mounted in different files repeat the same path ("GET /"), so the place is part of the id: one answer cannot cover two routes.
-  const routes = endpoints.map((e) => ({ ...e, id: `${e.id} @ ${e.file}:${e.line}` }));
+  const texts = chosen.some((p) => p.entries) ? own.map((f) => ({ path: f.path, lines: splitLines(readFileSync(join(inv.root, f.path), 'utf8')) })) : [];
+  const more = [...chosen.flatMap((p) => p.entries?.(texts) ?? []), ...callableFunctions(texts)];
+  const taken = new Set(more.map((e) => `${e.file}:${e.line}`));
+  const routes = [...endpoints.filter((e) => !taken.has(`${e.file}:${e.line}`)).map((e) => ({ ...e, id: `${e.id} @ ${e.file}:${e.line}` })), ...more];
   return {
     plan: {
       profiles: chosen.map((p) => ({ id: p.id, because: p.because })),
@@ -93,7 +106,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   let r;
   let libraries;
   try { r = prepare(root); libraries = seriousLibraries(root); } catch (err) { console.error(`cannot read ${root}: ${err.message}`); process.exit(2); }
-  if (!r.plan.profiles.length) { console.log('NO PROFILE: this skill has no profile for this project yet (it has: express). Do not run it as if one matched.'); process.exit(1); }
+  if (!r.plan.profiles.length) { console.log(`NO PROFILE: this skill has no profile for this project yet (it has: ${PROFILES.map((p) => p.id).join(', ')}). Do not run it as if one matched.`); process.exit(1); }
   const out = join(resolve(root), '.audit', 'quick');
   mkdirSync(out, { recursive: true });
   // What the AI finds is a list of ways in: keep it out of git. A file that is already there is the user's own. The CLI writes the same one.
@@ -104,7 +117,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   writeFileSync(join(out, 'plan.json'), `${JSON.stringify({ ...r.plan, libraries, items }, null, 1)}\n`);
   writeFileSync(list, readList(items, existsSync(list) ? readFileSync(list, 'utf8') : ''));
   for (const p of r.plan.profiles) console.log(`profile: ${p.id} (${p.because} imports it)`);
-  console.log(`routes: ${r.plan.routes} · lines to tick in .audit/quick/read.md: ${items.length} · files to read: ${r.plan.read.length} (${r.plan.read.reduce((n, f) => n + f.lines, 0)} lines)`);
+  console.log(`ways in: ${r.plan.routes} · lines to tick in .audit/quick/read.md: ${items.length} · files to read: ${r.plan.read.length} (${r.plan.read.reduce((n, f) => n + f.lines, 0)} lines)`);
   for (const l of libraries) console.log(`LIBRARY: ${l.name} (${l.severity}, ${l.ids.join(' ')}): ${l.problems.join(' | ')}`);
   for (const m of r.plan.mounted) console.log(`MOUNTED: ${m.file}:${m.line} ${m.code}`);
   for (const u of r.plan.listByHand) console.log(`LOOK: ${u.file} line ${u.lines.join(', ')}: look like routes but could not be read. They are on the list as "look:"`);
