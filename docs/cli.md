@@ -1,7 +1,7 @@
 # CLI design: `npx ai-secure-audit`
 
-Status: `scan`, `retest` and `tools` work from a clone (`node bin/ai-secure-audit.js`) and from npm 0.0.1. Version 0.0.3 adds osv-scanner. Version 0.0.4 also marks a key taken out of a file that still exists as `(git history only)`, not only a key in a deleted file. Version 0.0.5 adds opengrep with the first rule of this kit. Version 0.0.6 adds rules for NestJS and for vote routes, and runs on Alpine Linux. Version 0.0.7 says in the report which languages and lockfiles were not checked or not tested. Version 0.0.8 points those languages to [the AI review prompt](ai-review-prompt.md). Version 0.0.9 adds a rule for session checks done on a plain object. Version 0.0.10 adds trivy config for Dockerfiles and other config files, and names Docker Compose files as not checked (trivy does not read them). v0.1 is not released yet.
-`mcp` and `--advanced` are not implemented.
+This page lists every command and its limits. Numbers in brackets, such as (0.0.17), are the version that added something;
+[CHANGELOG.md](../CHANGELOG.md) has the full history. `mcp` and `--advanced` are not available yet.
 
 ## Who runs it
 
@@ -45,7 +45,7 @@ Options: `--report simple` (also write `report-simple.md`, a short to-do list in
 - Pinned in `tools.lock.json`: version, download URL and SHA-256 for each platform.
 - Downloaded on first use to the user cache (`~/.cache/ai-secure-audit/` or `%LOCALAPPDATA%\ai-secure-audit\`).
 - A checksum mismatch stops the run. The CLI never falls back to a version that is not pinned.
-- Basic tier today: gitleaks, osv-scanner and opengrep. Other tools are added one at a time, each after passing its own tests
+- Basic check today: gitleaks, osv-scanner, opengrep, trivy and KICS. Other tools are added one at a time, each after passing its own tests
   (see "What it checks" in the README).
 - osv-scanner reads lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `pubspec.lock`, `requirements.txt`
   and others) and checks them against an offline copy of the public OSV database. The first run downloads the
@@ -55,8 +55,8 @@ Options: `--report simple` (also write `report-simple.md`, a short to-do list in
   the top and under what was not checked, when a manifest that lists libraries (`package.json`, `composer.json`,
   `Gemfile`, `Cargo.toml`, `pyproject.toml`, `Pipfile`, `pubspec.yaml`, `*.csproj`, `build.gradle`, `mix.exs`) has no
   lockfile, and when a lockfile is there but osv-scanner read no library from it. A lockfile at the top of an npm, pnpm or
-  Cargo workspace covers its members. Known limit: in a hand-made `package-lock.json` without `resolved` fields,
-  osv-scanner 2.7.0 lists the libraries but matches no advisory, and this is not detected.
+  Cargo workspace covers its members. Libraries in a `package-lock.json` without
+  `resolved` fields are checked from 0.0.24 (see "npm lockfiles with no download addresses" above).
 - In a git repository gitleaks runs twice, over the commits and over the current files, so a key that is not committed
   yet is still found. Files git ignores are left out, except build output (`dist/`, `build/`, `.next/static/`,
   `.output/public/`, `.svelte-kit/output/client/`), because that is what gets deployed. Files over 20 MB are skipped.
@@ -131,7 +131,7 @@ Options: `--report simple` (also write `report-simple.md`, a short to-do list in
   ecosystem has been tested with known answers. Gaps go into the report under "What this check could not see" and
   into the instructions printed for the AI, so "0 findings" for a PHP or Go project is not read as "checked".
   For JavaScript or TypeScript the gap says how many rules ran, what each looks for, and common mistakes that no
-  rule looks for yet (SQL or shell commands built from user input, eval, XSS, open redirects and server-side requests,
+  rule looks for yet (NoSQL queries or shell commands built from user input, open redirects and server-side requests,
   folders served as file lists, fast password hashes), so "code rules: yes" is not read as "the code was checked".
   Solidity, Scala, Elixir and Lua files are counted too and named as having no rules.
   opengrep's built-in ignore list leaves out folders named `test` or `tests` at any depth and `*.min.js` files, so

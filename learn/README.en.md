@@ -12,7 +12,7 @@ Not reading? Ask your AI assistant instead:
 |---|---|---|---|
 | 1 | [Leaked keys](01-key-leak.en.md) | Anyone who finds a key can use it at once, with no skill, and it can cost real money | `npx ai-secure-audit` |
 | 2 | [Seeing or changing other people's data](02-other-users-data.en.md) | In some apps, changing a number in the URL shows someone else's data | A person checks; tools cannot catch all of it |
-| 3 | Database rules left open (Supabase, Firebase) | Outsiders can read the database without going through your website | A person checks; the tool does not cover this yet |
+| 3 | Database rules left open (Supabase, Firebase) | Outsiders can read the database without going through your website | Supabase: `npx ai-secure-audit init`, then ask your AI assistant to use the quick-audit skill; it reads the rules in your `.sql` files and lists the ones it cannot see (0.0.25) · Firebase: a person checks |
 | 4 | [API with no login check, or a check only in the web page](04-missing-login-check.en.md) | Calling the API directly skips the check | Mostly a person checks; `npx ai-secure-audit` catches a session check that the word `constructor` passes (0.0.9) |
 | 5 | [Libraries with known holes](05-vulnerable-libraries.en.md) | The attack is often already published, but most fixes are just an update | `npx ai-secure-audit` (needs a lockfile) |
 | 6 | Unsafe Docker or server settings | Makes the damage spread further; only matters if you run your own server | `npx ai-secure-audit` checks Dockerfiles (0.0.10) and Docker Compose files (0.0.17) · `npx ai-secure-audit host` checks the Linux server it runs on (0.0.19) |

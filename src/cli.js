@@ -30,7 +30,7 @@ Commands
   mobile <app.apk>  check an Android app with MobSF in Docker: settings, signing, keys (offline, the app never runs)
   tools           list pinned tool versions, licenses and the cache folder
   init [path]     put the quick-audit skill into this project, so your AI assistant can check the app and explain the result
-                  (Claude Code, Codex, Cursor, Antigravity; Express apps so far; --lang th for Thai; run again to update)
+                  (Claude Code, Codex, Cursor, Antigravity; Express, Next.js and Supabase apps so far; --lang th for Thai; run again to update)
   mcp             run as an MCP server (not available yet)
 
 Options
