@@ -1,163 +1,175 @@
 # ai-secure-audit
 
-> Status: 0.0.x on npm runs the basic check with `npx ai-secure-audit`: secrets, libraries with known holes and, from
-> 0.0.5, code rules for routes anyone can repeat without limit and, from 0.0.9, for session checks that a built-in
-> name such as `constructor` passes. From 0.0.10 it also checks Dockerfiles with trivy (and from 0.0.17 Docker
-> Compose files with KICS), and from 0.0.11 it warns when a Docker build would copy these results into the image, and from 0.0.13 `--report simple` writes a short to-do list in plain words (`report-simple.md`) and `live` checks one host you list in `targets.yml`: its TLS with testssl.sh, and with `--zap` its web headers and cookies with OWASP ZAP in Docker. `live` has only been tried on servers on the same machine and a GitHub test runner, never on a real remote site, and it does not run on Windows (TLS part) or without Docker (ZAP part). From 0.0.15 `live --ports` also checks which of 34 well-known risky ports (databases, Docker API, RDP, SMB, dev ports) accept a connection from the computer that runs it, and says what the address shows (a loopback or private address is not the internet). From 0.0.14 a secret in a file that was moved with `git mv` is no longer called "not committed yet" (that wording told people they could skip rotating a key that is already in git). From 0.0.16 code rules also look for SQL built from request values or from a db helper's parameter, text people type put into HTML without escaping, and text run as code (`eval`, `new Function`, `vm`), and the report names what the code rules did not read: languages with no rules, folders named `test`, `*.min.js`, and files the code checker could not read or read only in part. From 0.0.18 `live --nuclei` also looks for known exposures on a host you list (metrics pages, API docs, `.git` and debug pages left open) with nuclei, without Docker. From 0.0.19 `host`, run on a Linux server, checks the server itself with lynis and `sshd -T` (security updates waiting, no firewall rules, SSH root login and password login); it has only been tried in containers, not on a real VPS. From 0.0.20 `--report client` writes a hand-over report that goes through the 70 Level 1 requirements of OWASP ASVS 5.0 and says, for each, whether a tool found a problem, checked part of it or did not check it (`--lang th` for Thai). From 0.0.21 that report also takes observations an AI made while reading the code, but counts one only after a second AI, given just the claim and where it is, tried to disprove it and could not; a requirement row with many findings names the 5 most severe and how many more; and the Express and NestJS rows count only when a code file the rules read imports them. From 0.0.22 `image` checks a built container image (OS packages that have a fix, and secrets in any layer, also ones deleted in a later step), `mobile` checks an Android APK with MobSF in Docker with no internet (Android settings, signing, keys; the Dart code of a Flutter app is not read), and trivy no longer checks Aqua for a new version or sends it anonymous usage data on every scan, which all earlier versions did. From 0.0.23 `init` puts the quick-audit skill into a project: your AI assistant then runs the scanners, reads the code itself and writes a report that keeps the two apart. It covered only Express apps at first, and in our trials there (3 apps, 2 runs with and 2 without) a large model with it found about as much as the same model without it: what it adds is the record of what was read and what was not. It has not yet been opened in Codex, Cursor or Antigravity. From 0.0.24 libraries in a `package-lock.json` that has no download addresses are checked: every earlier version said "0 findings" for them without a warning (on one real project the count went from 1 to 247), so run the check again. `--report simple --lang th` writes the to-do list in Thai. From 0.0.25 the skill also covers Next.js and Supabase, and lists every table, function and file storage whose rules are not in the project as not checked. In our trials (2 apps, 2 runs with and 2 without) a large model with it found slightly more than without it, and nearly all of the difference came from the library scanner; it took about twice as long. On a third app with no SQL files, both runs said the database rules were not checked. We wrote the skill and scored the trials ourselves, by reading code only. v0.1 is not released yet.
->
-> **มือใหม่เริ่มตรงนี้:** [learn/](learn/) ควรตรวจอะไรก่อน เพราะอะไร และแก้ยังไง (ภาษาไทย)
->
-> **New here?** Start with [learn/](learn/README.en.md): what to check first, why, and how to fix it.
+A free, open-source security check for apps built with AI. It is for people who make apps with Claude Code, Codex, Cursor or
+Antigravity and do not work in security.
 
-A free, open-source security check for apps built with AI. If you make apps with Claude Code, Codex, Cursor or
-Antigravity but security is not your field, ask your AI assistant to run it on your project:
+It runs five well-known open-source scanners on your project, tells you what to fix first, and tells you what it could **not** check.
 
-> Run `npx ai-secure-audit` in this project, explain the results in simple words, and help me fix the most serious
-> ones first.
+**ภาษาไทย:** เปิดโปรเจกต์ใน AI ที่ใช้เขียนแอป แล้วพิมพ์ว่า
+*"รัน `npx ai-secure-audit --report simple --lang th` ในโปรเจกต์นี้ อธิบายผลเป็นภาษาง่าย ๆ แล้วช่วยแก้ข้อที่ร้ายแรงที่สุดก่อน"*
+· อยากรู้ว่าควรตรวจอะไรก่อนและแก้ยังไง อ่านต่อที่ [learn/](learn/README.md)
 
-Developers can also use it for web apps, APIs, Flutter apps and small self-hosted servers, and check them against
-recognised standards before users or clients find the problems.
+## Start here
 
-## How it works
+You need [Node.js](https://nodejs.org) 18 or later, and git if your project uses it. It runs on Windows, macOS and Linux.
 
-The findings come from established open-source scanners, not from an AI's opinion, so the same code gives the same
-result every run.
+Open your project in your AI assistant and type:
 
-```
-npx ai-secure-audit             runs pinned versions of the scanners with pinned rules (no AI needed)
-        |
-        v
-.audit/out/findings.json        merged, stably sorted results from the tools
-        |
-        v
-your AI assistant               explains each finding and how to fix it, and lists what the tools cannot check;
-```
+> Run `npx ai-secure-audit` in this project, explain the results in simple words, and help me fix the most serious ones first.
 
-- The AI never adds or removes findings; its explanations are kept in a separate section of the report.
-- Tools and rule sets are pinned, so a rerun on the same commit produces an identical `findings.json`.
-- Scanners that send traffic (DAST, port and TLS scans) only run against hosts listed in the audited project's
-  `.audit/targets.yml` (see [`config/targets.example.yml`](config/targets.example.yml)).
-
-## Try it now (from a clone)
-
-Needs Node.js 18 or later and git. Nothing else.
+Or run it yourself in the project folder:
 
 ```bash
-git clone https://github.com/surapas3022/ai-secure-audit.git
-node ai-secure-audit/bin/ai-secure-audit.js /path/to/your/project
+npx ai-secure-audit --report simple
 ```
 
-To see what it finds without scanning a real project, build the fake demo app first (every key in it is random
-and fake):
+The first run takes longer, because it downloads the scanners and a public list of known holes in libraries (about 210 MB for a
+JavaScript project).
 
-```bash
-node ai-secure-audit/examples/vulnerable-app/setup.mjs /tmp/demo-app
-node ai-secure-audit/bin/ai-secure-audit.js /tmp/demo-app
-```
+The result is a to-do list in `.audit/out/report-simple.md`. This is part of one, from the demo app in this repository:
 
-Or ask your AI assistant: *"Run `node <path-to>/ai-secure-audit/bin/ai-secure-audit.js` on this project, explain the
-results in simple words, and help me fix the most serious ones first."*
+> **1. A password or key is in your code**
+>
+> **Where:** In `src/web/config.js:2`.
+>
+> **What to do:** Revoke or rotate this key at the provider first. Then remove it from the code and load it from an environment
+> variable on the server. Deleting it from the code is not enough: it stays in git history.
 
-Results go to `.audit/out/` in your project (`report.md` for people, `report-simple.md` too if you add `--report simple`: a short to-do list for someone who does not know security words, `findings.json` for tools and AI). That folder
-ignores itself in git, so results are not committed by accident. Git is not the only way out, though: a `Dockerfile`
-with `COPY . .` puts every file in the folder into the image. From 0.0.11 the report warns (under "About these
-results") when a `Dockerfile` at the top of the project copies the whole folder and `.dockerignore` does not leave out
-`.audit`.
+After a fix, run `npx ai-secure-audit retest` to see what is gone and what is still open.
 
-### Let your AI assistant read the code too (Express from 0.0.23, Next.js and Supabase from 0.0.25)
+Do not publish the `.audit` folder: it lists the weak spots of your app. Git ignores the results by itself, but a `Dockerfile` with
+`COPY . .` can still copy them into an image. The report warns you when it sees that.
+
+New to this? [learn/](learn/README.en.md) explains what to check first, why, and how to fix it.
+
+## Let your AI read the code too
+
+Scanners look for known patterns. They cannot tell whether one user can open another user's data. An AI that reads your code can
+find some of those problems, so the kit includes a skill (a set of instructions for your AI assistant) for apps made with
+**Express, Next.js or Supabase**:
 
 ```bash
 npx ai-secure-audit init
 ```
 
-Then ask your assistant: *"Is my app safe to share? Use the quick-audit skill."* See [docs/cli.md](docs/cli.md#init-the-skill-for-your-ai-assistant).
+Then start a new chat and type: *"Is my app safe to share? Use the quick-audit skill."* Use a large model; small ones miss more.
 
-## Repository layout
+The report keeps what the scanners found apart from what the AI found, and lists what nobody checked.
 
-```
-bin/, src/    the CLI: see docs/cli.md
-tools.lock.json  pinned tool versions and SHA-256 checksums for every platform
-test/         unit tests (npm test)
-profiles/     pinned tool and rule sets per stack (planned)
-rules/        this kit's own opengrep rules (planned)
-config/       example files to copy into the audited project
-skills/       the quick-audit skill that `init` installs, and the files it uses
-docs/         design notes
-learn/        beginner lessons in Thai and English, one topic per file pair
-```
+What to expect: we tried the skill on several small apps, with and without it. A large model found about the same number of problems
+either way, or slightly more with the skill, and the skill took 1.5 to 4 times as long. What it adds is a record of what was read and
+what was not. We scored these trials ourselves. The skill has not been tried in Codex, Cursor or Antigravity yet.
 
-## Planned coverage
+## What it checks
 
-### Basic check: works right after `git clone`
+`npx ai-secure-audit` checks your project folder. No Docker and no AI needed.
 
-Checks are released one at a time, each after passing its own tests. The version in brackets is when each one is
-switched on.
-
-For anyone who builds apps with AI and wants to check their own project. You do not need Docker, Homebrew, Python
-or Java. The tools are single files for Windows, macOS and Linux (including Alpine), downloaded at pinned versions and checked against
-SHA-256 checksums. The check reads only your project folder and never uploads your code.
-
-| Checks | Tool | License |
+| What | Examples | Scanner |
 |---|---|---|
-| Passwords, API keys and tokens in the code, in files not committed yet, in git history and in build output (v0.1) | gitleaks | MIT |
-| Libraries with known vulnerabilities (v0.2) | osv-scanner (offline database) | Apache-2.0 |
-| Dockerfile and config mistakes (0.0.10): Dockerfile, Kubernetes, Helm, Terraform, CloudFormation, Azure ARM, Ansible | trivy config | Apache-2.0 |
-| Docker Compose mistakes (0.0.17): `privileged`, host network, a mounted `docker.sock`, ports open to every network, passwords in `environment`. Files are found by content, so Compose files with other names are read too. Runs offline (`--disable-full-descriptions`) | KICS 2.1.20 (the last release with binaries for every platform; its query pack is pinned by a SHA-256 this kit took, since the release does not publish one) | Apache-2.0 |
-| Known exposures on a running site, with `live --nuclei` (0.0.18): metrics pages, API docs, `.git` and debug pages left open. Only hosts in `targets.yml`; no Docker | nuclei 3.11.1 + nuclei-templates 10.5.2 | MIT |
-| Code mistakes AI-generated apps often make (see below), one rule at a time: sign-in, sign-up and join routes with no limit on repeats (Express 0.0.5, NestJS 0.0.6), vote and like routes that never check who is voting (0.0.6), session, token or admin checks that a built-in name like `constructor` passes (0.0.9), SQL built from request values or a db helper's parameter, text people type put into HTML without escaping, and text run as code with `eval`, `new Function` or `vm` (0.0.16); the rest planned | opengrep + this kit's own rules | LGPL-2.1 (rules: Apache-2.0) |
+| Leaked secrets | passwords and API keys in the code, in old git commits, in files the build sends to visitors | gitleaks |
+| Libraries with known holes | an old version of a package that already has a published attack | osv-scanner |
+| Mistakes in the code (JavaScript and TypeScript only) | sign-in with no limit on tries, SQL built from what a user typed, user text put into a page without escaping, `eval` | opengrep, with 8 rules of our own |
+| Dockerfile and cloud settings | a container that runs as root | trivy |
+| Docker Compose settings | a database port open to every network | KICS |
 
-Common mistakes the kit's own rules look for: sign-in, sign-up and join routes that anyone can call without limit
-(Express and NestJS), vote routes that never check who is voting, session checks done on a plain object (a cookie
-`admin=constructor` passes), secret keys in frontend code or `NEXT_PUBLIC_*` variables, Supabase
-`service_role` key outside the server, tables without row-level security, Firebase rules that allow everything,
-API routes without an auth check, permission checks done only in the browser, committed `.env` files, CORS `*`,
-and stack traces returned to users.
+These separate commands check other parts:
 
-### Advanced check: for developers, needs Docker
+| Command | What it checks | Needs |
+|---|---|---|
+| `live <host>` | encryption (TLS) of a running site. Add `--ports` for risky open ports, `--nuclei` for pages left open by mistake, `--zap` for headers and cookies | your site listed in `targets.yml`; the TLS part does not run on Windows; `--zap` needs Docker |
+| `host` | the Linux server you run it on: updates waiting, firewall, SSH | Linux |
+| `image <name>` | a built container image: system packages with a fix available, secrets in any layer | Docker, or a file made with `docker save` |
+| `mobile <app.apk>` | an Android app: settings, signing, keys | Docker |
 
-| Layer | Tools | License | Standard |
-|---|---|---|---|
-| Dockerfile, CI config | hadolint, checkov | GPL-3.0, Apache-2.0 | CIS Docker Benchmark |
-| Container image, with `image <name or docker save file>` (0.0.22; no Docker needed for a file): OS packages that have a fix for the image's own OS release, and secrets in any layer, also ones deleted in a later step. Never pulls, never runs the image | osv-scanner (OS packages, offline database) + trivy (secret scanner only, no database) | Apache-2.0 | — |
-| Linux host, with `host` run on the server (0.0.19): security updates waiting, no firewall rules, SSH root login and password login | lynis 3.1.7 + `sshd -T` | GPL-3.0 | CIS |
-| TLS | testssl.sh | GPL-2.0 | Mozilla TLS guidelines |
-| Running web app / API | OWASP ZAP, nuclei | Apache-2.0, MIT | OWASP ASVS, OWASP API Security Top 10 |
-| Android app, with `mobile <app.apk>` (0.0.22): cleartext traffic, trusted user certificates, debug signing, old Android versions, app backup, screens other apps can open, keys in resources. Runs offline; the Dart code of a Flutter app is not read | MobSF in Docker (about 750 MB to download) | GPL-3.0 | OWASP MASVS |
+`live` has only been tried on test servers, `host` only in containers, and `mobile` on one app. Treat the first results as a trial.
 
-Every tool sends traffic only to hosts listed in `.audit/targets.yml`, and production hosts get passive checks only.
+All commands and options: [docs/cli.md](docs/cli.md). The same page shows how to
+[run the check on every push with GitHub Actions](docs/cli.md#github-action). The Action can be a few versions behind npm; its
+`version` setting chooses which one it runs.
 
-### Not used, and why
+## What it cannot check
 
-| Tool | Reason |
-|---|---|
-| Semgrep Registry rules | Under the Semgrep Rules License, which is not open source. The kit writes its own rules for opengrep. |
-| nmap | Under the Nmap Public Source License, which is not OSI-approved and limits bundling. naabu (MIT) covers port checks. |
-| CodeQL | The CLI is not open source and is free only for open-source code. |
+**"0 problems" does not mean your app is safe.** It means these scanners found nothing among the things they can see.
 
-## What it does not do
+- **Who can see whose data.** Scanners cannot tell whether one user can open or change another user's data.
+- **Your business rules:** prices, coupons, payments, approvals.
+- **How sign-in, sign-up and password reset work.**
+- **Code in other languages.** The code rules read JavaScript and TypeScript only. Secrets are found in any language, and libraries
+  are also checked for PHP, Go, Rust, Ruby, C# and Python.
+- **Rules that live only in your Supabase dashboard.** The skill reads the `.sql` files in your project and lists the rest as not
+  checked.
 
-- It does not certify anything. A report states which standard and level were self-assessed, on which date and commit.
-- Automated tools cannot fully check business logic or whether one user can reach another user's data;
-  the report lists these for manual review.
-- Code rules exist for JavaScript and TypeScript only so far. Secrets are found in any language, and libraries in
-  npm, PHP, Go, Rust, Ruby, C# and Python lockfiles; the report says which languages and lockfiles it could not
-  check, so "0 findings" is never read as "checked". For those, [docs/ai-review-prompt.md](docs/ai-review-prompt.md) is a
-  prompt for your AI assistant that works in any language (its results vary between runs; treat them as leads).
+How much do the scanners find alone? In three practice apps that are weak on purpose, our answer keys list 100 problems. The
+scanners found 12. The report named the other 88 as kinds of problem it had not checked. We had used the same three apps to improve
+the wording of the report, so another app may do worse.
+
+Every report ends with its own list of what was not checked. Read it, and ask a person to look at the parts that matter to you.
+This tool does not certify anything.
+
+## Can you trust the result?
+
+- **The scanners decide, not an AI.** Findings in `report.md` and `findings.json` come only from the scanners. What an AI finds is
+  kept apart and labelled.
+- **Same code, same result.** Scanner versions are fixed, and each download is checked against a stored checksum (a fingerprint of
+  the file). Two runs on the same code give the same findings until the public list of known holes is updated.
+- **It says when it is incomplete.** If a scanner could not run, the report says so.
+- **Some findings are wrong.** Code rules match patterns. Look at the place in the code before you change it.
 
 ## Privacy
 
-The scan runs locally. The basic check downloads the pinned tools (first run only) and the public vulnerability
-databases, then compares against them on your machine. It never uploads your code or your list of dependencies. Versions before 0.0.22 let trivy check Aqua Security for a
-new version and send it anonymous usage data (no code, no findings) on every scan; 0.0.22 turns both off. `mobile` runs
-MobSF with no internet at all. The optional AI skill sends parts of the scanned code
-and findings to the AI provider you use. Get permission before running it on code you do not own.
+- The check runs on your computer. Your code and your list of libraries are not uploaded.
+- Values of secrets are hidden in every report.
+- `live` contacts only the sites you list in `targets.yml`, and a site marked `prod` also needs `--allow-prod`.
+- **Your AI assistant is separate.** When it reads your code or the results, they go to the company that runs it. Ask first if the
+  code is not yours.
 
-## Use only on systems you are allowed to test
+Check only code and systems that are yours, or that you have written permission to test.
 
-Scan your own code and systems, or systems you have written permission to test.
+## For developers
+
+```bash
+git clone https://github.com/surapas3022/ai-secure-audit.git
+cd ai-secure-audit
+npm test
+node examples/vulnerable-app/setup.mjs /tmp/demo-app   # a fake app with fake keys
+node bin/ai-secure-audit.js /tmp/demo-app
+```
+
+The tool has no npm dependencies of its own.
+
+- `--fail-on high` makes a CI job fail when a finding is high or critical.
+- `--report client` writes a hand-over report against the 70 Level 1 requirements of OWASP ASVS 5.0, a public security standard.
+  The scanners touch 14 of the 70, each only in part, and the report says which.
+  [How to read it](learn/report-client.en.md).
+- [docs/ai-review-prompt.md](docs/ai-review-prompt.md) is a prompt for reviewing code in languages the rules do not read.
+- [AGENTS.md](AGENTS.md) tells AI assistants how to run the check and report it honestly.
+- [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+
+Found a security hole in this tool? See [SECURITY.md](SECURITY.md). For anything else, open an
+[issue](https://github.com/surapas3022/ai-secure-audit/issues).
+
+### Scanners and licenses
+
+| Used for | Tool | License |
+|---|---|---|
+| Basic check | gitleaks | MIT |
+| Basic check, `image` | osv-scanner, trivy | Apache-2.0 |
+| Basic check | KICS | Apache-2.0 |
+| Basic check | opengrep (the rules are ours, Apache-2.0) | LGPL-2.1 |
+| `live` | testssl.sh | GPL-2.0 |
+| `live --zap` | OWASP ZAP | Apache-2.0 |
+| `live --nuclei` | nuclei, nuclei-templates | MIT |
+| `host` | lynis | GPL-3.0 |
+| `mobile` | MobSF | GPL-3.0 |
+
+Not used because of their licenses: Semgrep Registry rules (not open source), nmap (its license is not OSI-approved and limits
+bundling) and CodeQL (free only for open-source code).
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+Apache License 2.0, see [LICENSE](LICENSE).
 
-One exception: `profiles/asvs-5.0.0.json` contains the requirement text of the OWASP Application Security Verification Standard 5.0.0 (© OWASP Foundation), which is licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not Apache-2.0, and so does its Thai translation `profiles/asvs-5.0.0.th.json` (made by this project, not an official OWASP one). The notice and the source (with a checksum) are inside the file. Reports made with `--report client` quote that text and carry the same notice.
+One exception: `profiles/asvs-5.0.0.json` contains the requirement text of the OWASP Application Security Verification Standard
+5.0.0 (© OWASP Foundation), which is licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not Apache-2.0. So is
+its Thai translation `profiles/asvs-5.0.0.th.json`, made by this project and not an official OWASP one. The notice and the source
+(with a checksum) are inside the file. Reports made with `--report client` quote that text and carry the same notice.

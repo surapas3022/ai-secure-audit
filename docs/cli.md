@@ -46,7 +46,7 @@ Options: `--report simple` (also write `report-simple.md`, a short to-do list in
 - Downloaded on first use to the user cache (`~/.cache/ai-secure-audit/` or `%LOCALAPPDATA%\ai-secure-audit\`).
 - A checksum mismatch stops the run. The CLI never falls back to a version that is not pinned.
 - Basic tier today: gitleaks, osv-scanner and opengrep. Other tools are added one at a time, each after passing its own tests
-  (see Planned coverage in the README).
+  (see "What it checks" in the README).
 - osv-scanner reads lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `pubspec.lock`, `requirements.txt`
   and others) and checks them against an offline copy of the public OSV database. The first run downloads the
   database for each ecosystem it finds (npm was about 210 MB in November 2026) to the user cache; the list of libraries never
