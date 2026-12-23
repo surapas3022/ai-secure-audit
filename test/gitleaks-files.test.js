@@ -114,3 +114,55 @@ test('a file moved with git mv is committed, not "not committed yet", even if hi
   const [g] = gitleaks.parse([leak('app/config.js', 'files')], { ...ctx, isCommitted: () => false });
   assert.equal(g.evidence[0].not_committed, true);
 });
+
+test('a value that only looks like a key is medium in a test file, says why, and is never dropped', () => {
+  for (const file of ['src/login.spec.ts', 'test/api/2fa.test.ts', 'tests/helpers/user.js', 'src/__tests__/a.jsx', 'cypress/e2e/a.cy.ts', 'app/test_login.py', 'pkg/auth_test.go']) {
+    for (const RuleID of ['generic-api-key', 'jwt']) {
+      const [f] = gitleaks.parse([leak(file, 'history', { RuleID, Commit: 'abcdef1234' })], ctx);
+      assert.equal(f.severity.normalized, 'medium', file);
+      assert.match(f.fix, /test file.*If it is a real key: Revoke or rotate/, file);
+    }
+  }
+});
+
+test('in a test file a key with a provider prefix, a private key and a .env stay high; so does any file that only sounds like a test', () => {
+  const level = (file, RuleID) => gitleaks.parse([leak(file, 'files', { RuleID })], ctx)[0].severity.normalized;
+  assert.equal(level('src/pay.spec.ts', 'stripe-access-token'), 'high');
+  assert.equal(level('test/server.key', 'private-key'), 'high');
+  for (const file of ['test/.env', 'tests/config.json', 'config/env/test.js', 'src/latest/keys.js', 'src/contest.js', 'src/testing.js'])
+    assert.equal(level(file, 'generic-api-key'), 'high', file);
+});
+
+test('an app build is not called a website: copies are one finding that lists every place, in a stable order', () => {
+  const a = 'build/app/intermediates/assets/release/.env', b = 'build/app/intermediates/flutter/debug/.env';
+  for (const order of [[a, b], [b, a]]) {
+    const found = gitleaks.parse(order.map((x) => leak(x, 'files')), { ...ctx, isIgnored: () => true });
+    assert.equal(found.length, 1);
+    assert.deepEqual(found[0].evidence.map((e) => e.location), [`${a}:1`, `${b}:1`]);
+    assert.equal(found[0].fingerprint, `gitleaks:stripe-access-token:${a}:1`);
+    assert.equal(found[0].severity.normalized, 'high');
+    assert.match(found[0].fix, /everyone who installs the app/);
+    assert.doesNotMatch(found[0].fix, /website/);
+  }
+});
+
+test('different files, lines or rules in an app build stay apart', () => {
+  const p = 'build/app/outputs/x/';
+  const found = gitleaks.parse([leak(`${p}a.xml`, 'files'), leak(`${p}b.xml`, 'files'), leak(`${p}a.xml`, 'files', { StartLine: 2 }), leak(`${p}a.xml`, 'files', { RuleID: 'jwt' })], ctx);
+  assert.equal(found.length, 4);
+});
+
+test('a website in a folder named build is still a website, also the one Flutter makes', () => {
+  for (const file of ['build/web/main.dart.js', 'build/static/js/main.js', 'build/app/main.js', 'build/generated/a.js', 'app/build/index.js']) {
+    const [f] = gitleaks.parse([leak(file, 'files')], ctx);
+    assert.match(f.fix, /on a website it is sent to every visitor/, file);
+  }
+  for (const file of ['android/app/build/intermediates/a.xml', 'build/ios/iphoneos/a.plist', 'build/app/generated/res/values/values.xml'])
+    assert.match(gitleaks.parse([leak(file, 'files')], ctx)[0].fix, /installs the app/, file);
+});
+
+test('a test file that ended up in build output is deployed, so it is not treated as test code', () => {
+  const [f] = gitleaks.parse([leak('dist/login.test.js', 'files', { RuleID: 'jwt' })], ctx);
+  assert.equal(f.severity.normalized, 'high');
+  assert.doesNotMatch(f.fix, /test file/);
+});

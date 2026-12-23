@@ -19,6 +19,10 @@ Older versions gave a wrong or incomplete answer in three cases. If one fits you
 
 - `--report simple` lists the same unsafe setting or code pattern once, with every place it was found, instead of once per place. The
   heading now says what the problem is. Leaked keys are still listed one by one, because each has to be replaced.
+- A value that only looks like a key is "this week", not "today", when it is in a test file, and the report says it may be made up. Keys
+  with a provider's own format, such as Stripe or AWS, stay "today" everywhere.
+- A key in the build output of a phone or desktop app is no longer described as sent to website visitors, and its copies are one item.
+- The full report says that keys between XML or HTML tags, such as in an Android `strings.xml`, can be missed.
 
 ## 0.0.25 (2026-12-21)
 

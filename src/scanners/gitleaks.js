@@ -16,10 +16,20 @@ const DEPLOYED_OUTPUT = /(^|\/)(\.next\/static|\.output\/public|\.svelte-kit\/ou
 // The rest of framework output is server code, caches and manifests. On real builds this was all false alarms.
 const INTERNAL_OUTPUT = /(^|\/)(\.next|\.nuxt|\.output|\.svelte-kit)\//;
 const PLAIN_OUTPUT = /(^|\/)(dist|build)\//;
+// Android (Gradle), Flutter and desktop builds also use a folder named build. Visitors of a website never get these files,
+// but people who install the app do. Flutter's website is in build/web/, which stays plain output.
+const APP_OUTPUT = /(^|\/)build\/(([^/]+\/)?(intermediates|outputs|generated\/(res|source|assets))|ios|macos|windows|linux|flutter_assets)\//;
+
+// Code files only: a .env or a certificate in a test folder is as likely to be real as anywhere else.
+const CODE = '\\.([cm]?[jt]sx?|vue|svelte|py|rb|php|go|rs|java|kt|cs|dart|swift)$';
+const TEST_FILE = new RegExp(`((^|/)(tests?|__tests__|spec|cypress|e2e)/.*|[._-](test|spec)|(^|/)test_[^/]*)${CODE}`);
+// Rules that go by the shape of a value. A key with a provider's own prefix (Stripe, AWS) stays high in a test file too.
+const SHAPE_RULES = new Set(['generic-api-key', 'jwt']);
 
 function fileKind(file) {
   if (DEPLOYED_OUTPUT.test(file)) return 'built';
   if (INTERNAL_OUTPUT.test(file)) return 'internal';
+  if (APP_OUTPUT.test(file)) return 'app';
   return PLAIN_OUTPUT.test(file) ? 'built' : 'source';
 }
 
@@ -31,8 +41,12 @@ export const FIX = {
     'rotate it at the provider too.',
   built: 'This is build output, which is what gets deployed, and on a website it is sent to every visitor. Rotate ' +
     'this key at the provider, keep it on the server only (call the provider from your backend), then rebuild.',
+  app: 'This is build output of a phone or desktop app. Whatever is inside it goes to everyone who installs the app. ' +
+    'Find where the key comes from (your code, or a file the app packs in, such as .env), rotate it at the provider, ' +
+    'keep it on the server only (call the provider from your backend), then rebuild.',
 };
 export const MAYBE_FALSE_ALARM = 'This may be a false alarm: minified code often looks like a key, so check the value first. If it is a real key: ';
+export const MAYBE_TEST_VALUE = 'This is in a test file, where keys are often made up. If this one is made up, nothing needs fixing. If it is a real key: ';
 
 export default {
   id: 'gitleaks',
@@ -89,15 +103,18 @@ export default {
       if (kind === 'internal') continue;
       // A file git ignores stays on this machine. Build output is the exception: it gets deployed.
       if (fromFiles && kind === 'source' && ctx.isIgnored?.(file)) continue;
-      const key = `gitleaks:${leak.RuleID}:${file}:${leak.StartLine}`;
-      const g = groups.get(key) ?? { leak, file, kind, commits: new Set(), inHistory: false };
+      // One app build holds many copies of the same file (debug, release, merged, packed): one finding with every place.
+      const key = kind === 'app' ? `app:${leak.RuleID}:${file.split('/').pop()}:${leak.StartLine}` : `${leak.RuleID}:${file}:${leak.StartLine}`;
+      const g = groups.get(key) ?? { leak, file, kind, places: new Set(), commits: new Set(), inHistory: false };
+      g.places.add(`${file}:${leak.StartLine}`);
       if (!fromFiles) g.inHistory = true;
       if (leak.Commit) g.commits.add(leak.Commit.slice(0, 7));
       groups.set(key, g);
     }
     const fileExists = ctx.fileExists ?? ((f) => existsSync(join(ctx.root, f)));
     const filesPassRan = (json ?? []).some((l) => l.pass);
-    return [...groups].map(([key, { leak, file, kind, commits, inHistory }]) => {
+    return [...groups.values()].map(({ leak, file, kind, places, commits, inHistory }) => {
+      const [location, ...copies] = [...places].sort();
       const commitList = [...commits].sort();
       // A secret that is no longer in the current files is only in git history: the file was deleted, or the key was
       // taken out of a file that is still there. Say so: people look for it, cannot find it, then think the tool is
@@ -106,26 +123,28 @@ export default {
       // moved to another line is never called history only.
       const historyOnly = ctx.isGit !== false && inHistory && !inFiles.has(`${leak.RuleID}:${file}`) &&
         (filesPassRan || !fileExists(file));
-      const built = kind === 'built';
+      const built = kind === 'built' || kind === 'app';
       const notCommitted = Boolean(ctx.isGit) && !inHistory && !built && !ctx.isCommitted?.(file);
       const guess = built && leak.RuleID === 'generic-api-key';
-      const fix = built ? FIX.built : notCommitted ? FIX.notCommitted : FIX.committed;
+      const testValue = !built && SHAPE_RULES.has(leak.RuleID) && TEST_FILE.test(file);
+      const maybe = guess ? MAYBE_FALSE_ALARM : testValue ? MAYBE_TEST_VALUE : '';
+      const fix = built ? FIX[kind] : notCommitted ? FIX.notCommitted : FIX.committed;
       return {
-      fingerprint: key,
+      fingerprint: `gitleaks:${leak.RuleID}:${location}`,
       category: 'secret',
       title: `Secret in code: ${leak.RuleID}`,
-      severity: { tool: 'none (gitleaks does not rate)', normalized: guess ? 'medium' : 'high' },
+      severity: { tool: 'none (gitleaks does not rate)', normalized: maybe ? 'medium' : 'high' },
       source: { kind: 'tool', tool: 'gitleaks', rule_id: leak.RuleID },
       evidence: [{
-        location: `${file}:${leak.StartLine}`,
+        location,
         // Never copy Match, Secret, Author or Email: they hold the secret or personal data.
         detail: leak.Description,
         ...(commitList.length ? { commits: commitList } : {}),
         ...(historyOnly ? { history_only: true } : {}),
         ...(notCommitted ? { not_committed: true } : {}),
         ...(built ? { built: true } : {}),
-      }],
-      fix: guess ? MAYBE_FALSE_ALARM + fix : fix,
+      }, ...copies.map((c) => ({ location: c, detail: leak.Description, built: true }))],
+      fix: maybe + fix,
       references: { cwe: ['CWE-798'] },
       };
     });

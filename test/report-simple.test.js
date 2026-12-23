@@ -117,7 +117,7 @@ test('the full report says the secret check can miss plain-word, short and JSON-
   const { reportMarkdown } = await import('../src/report.js');
   const result = { generator: 'ai-secure-audit 0', target: { git: false }, tools: [], notices: [], notes: [], findings: [], coverage: { gaps: [] } };
   const full = reportMarkdown(result, '2026-01-01');
-  assert.match(full.slice(full.indexOf('## What this check could not see')), /ordinary word, a short value, or in JSON form \(JWK\)/);
+  assert.match(full.slice(full.indexOf('## What this check could not see')), /ordinary word, a short value, or in JSON form \(JWK\), between XML or HTML tags/);
 });
 
 // ---- Thai ----
@@ -126,7 +126,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { FIX, MAYBE_FALSE_ALARM } from '../src/scanners/gitleaks.js';
+import { FIX, MAYBE_FALSE_ALARM, MAYBE_TEST_VALUE } from '../src/scanners/gitleaks.js';
 import { coverageGaps, NOT_LOOKED_FOR, ruleSummaries } from '../src/coverage.js';
 import { gapsTh, NOT_LOOKED_FOR_TH, RULES_TH } from '../src/report-simple-text.js';
 
@@ -148,6 +148,7 @@ const real = (category, level, fix, extra = {}) => ({
 test('Thai: every fix this project writes has a Thai translation that matches the English source word for word', () => {
   const source = new Set([
     ...Object.entries(FIX).flatMap(([, v]) => [v, MAYBE_FALSE_ALARM + v]),
+    MAYBE_TEST_VALUE + FIX.committed, MAYBE_TEST_VALUE + FIX.notCommitted,
     ...ruleFiles.map(ruleFix),
   ]);
   const tabled = new Set(table.map((e) => e.en));

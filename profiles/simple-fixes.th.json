@@ -32,6 +32,26 @@
       "th": "อาจเป็นการแจ้งเตือนผิด เพราะโค้ดที่ถูกบีบอัด (minified) มักดูคล้ายคีย์ ให้ตรวจค่านั้นก่อน ถ้าเป็นคีย์จริง: นี่คือไฟล์ที่ build ออกมา ซึ่งเป็นสิ่งที่ถูกนำขึ้นใช้งานจริง และถ้าเป็นเว็บไซต์ ไฟล์นี้จะถูกส่งให้ผู้เข้าชมทุกคน ให้เปลี่ยนคีย์นี้ที่ผู้ให้บริการ เก็บไว้บนเซิร์ฟเวอร์เท่านั้น (เรียกผู้ให้บริการจาก backend ของคุณ) แล้ว build ใหม่"
     },
     {
+      "source": "gitleaks:app",
+      "en": "This is build output of a phone or desktop app. Whatever is inside it goes to everyone who installs the app. Find where the key comes from (your code, or a file the app packs in, such as .env), rotate it at the provider, keep it on the server only (call the provider from your backend), then rebuild.",
+      "th": "นี่คือไฟล์ที่ build ออกมาเป็นแอปมือถือหรือแอปเดสก์ท็อป อะไรที่อยู่ข้างในจะไปถึงทุกคนที่ติดตั้งแอป ให้หาว่าคีย์มาจากไหน (โค้ดของคุณ หรือไฟล์ที่แอปแพ็กรวมเข้าไป เช่น .env) เปลี่ยนคีย์ที่ผู้ให้บริการ เก็บไว้บนเซิร์ฟเวอร์เท่านั้น (เรียกผู้ให้บริการจาก backend ของคุณ) แล้ว build ใหม่"
+    },
+    {
+      "source": "gitleaks:app+maybe",
+      "en": "This may be a false alarm: minified code often looks like a key, so check the value first. If it is a real key: This is build output of a phone or desktop app. Whatever is inside it goes to everyone who installs the app. Find where the key comes from (your code, or a file the app packs in, such as .env), rotate it at the provider, keep it on the server only (call the provider from your backend), then rebuild.",
+      "th": "อาจเป็นการแจ้งเตือนผิด เพราะโค้ดที่ถูกบีบอัด (minified) มักดูคล้ายคีย์ ให้ตรวจค่านั้นก่อน ถ้าเป็นคีย์จริง: นี่คือไฟล์ที่ build ออกมาเป็นแอปมือถือหรือแอปเดสก์ท็อป อะไรที่อยู่ข้างในจะไปถึงทุกคนที่ติดตั้งแอป ให้หาว่าคีย์มาจากไหน (โค้ดของคุณ หรือไฟล์ที่แอปแพ็กรวมเข้าไป เช่น .env) เปลี่ยนคีย์ที่ผู้ให้บริการ เก็บไว้บนเซิร์ฟเวอร์เท่านั้น (เรียกผู้ให้บริการจาก backend ของคุณ) แล้ว build ใหม่"
+    },
+    {
+      "source": "gitleaks:committed+test",
+      "en": "This is in a test file, where keys are often made up. If this one is made up, nothing needs fixing. If it is a real key: Revoke or rotate this key at the provider first. Then remove it from the code and load it from an environment variable on the server. Deleting it from the code is not enough: it stays in git history.",
+      "th": "ข้อนี้อยู่ในไฟล์ทดสอบ ซึ่งมักใช้คีย์ปลอม ถ้าเป็นคีย์ปลอมก็ไม่ต้องแก้อะไร ถ้าเป็นคีย์จริง: ไปยกเลิกหรือเปลี่ยนคีย์นี้ที่ผู้ให้บริการก่อน แล้วค่อยเอาออกจากโค้ดและเปลี่ยนไปอ่านจากค่าที่ตั้งไว้บนเซิร์ฟเวอร์ (environment variable) การลบออกจากโค้ดอย่างเดียวไม่พอ เพราะมันยังอยู่ในประวัติของ git"
+    },
+    {
+      "source": "gitleaks:notCommitted+test",
+      "en": "This is in a test file, where keys are often made up. If this one is made up, nothing needs fixing. If it is a real key: Move this key out of the code before you commit: load it from an environment variable on the server, and keep the file that holds it in .gitignore. If the key was ever shared or pasted anywhere else, rotate it at the provider too.",
+      "th": "ข้อนี้อยู่ในไฟล์ทดสอบ ซึ่งมักใช้คีย์ปลอม ถ้าเป็นคีย์ปลอมก็ไม่ต้องแก้อะไร ถ้าเป็นคีย์จริง: ย้ายคีย์นี้ออกจากโค้ดก่อน commit โดยอ่านจากค่าที่ตั้งไว้บนเซิร์ฟเวอร์ (environment variable) และเก็บไฟล์ที่ใส่คีย์ไว้ใน .gitignore ถ้าคีย์เคยถูกแชร์หรือวางไว้ที่อื่น ให้เปลี่ยนคีย์ที่ผู้ให้บริการด้วย"
+    },
+    {
       "source": "rule:express-route-no-rate-limit",
       "en": "A short script can repeat it thousands of times: guess passwords or codes, or create as many accounts or voters as it likes. Add a per-IP or per-account limit (for example express-rate-limit, or a counter in the handler) and lock out after repeated failures. If a limiter is applied somewhere this rule cannot see (another file, the reverse proxy), confirm it actually covers this route.",
       "th": "สคริปต์สั้น ๆ เรียกซ้ำได้เป็นพันครั้ง เพื่อเดารหัสผ่านหรือรหัส หรือสร้างบัญชีหรือผู้โหวตได้ไม่จำกัด ให้เพิ่มการจำกัดต่อ IP หรือต่อบัญชี (เช่น express-rate-limit หรือตัวนับใน handler) และล็อกเมื่อพลาดซ้ำ ๆ ถ้ามีตัวจำกัดอยู่ที่อื่นที่กฎนี้มองไม่เห็น (ไฟล์อื่น หรือ reverse proxy) ให้ยืนยันว่ามันครอบคลุม route นี้จริง"
