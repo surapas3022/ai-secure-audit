@@ -15,7 +15,9 @@ Older versions gave a wrong or incomplete answer in three cases. If one fits you
 | 0.0.13 or earlier | A project without a lockfile, or with one that git ignores, got "0 findings" for libraries with no warning | Run it again, and make a lockfile if the report asks for one |
 | 0.0.13 or earlier | A key in a file moved with `git mv` was called "not committed yet", and the report said it did not need replacing | The key is already in git. Replace it at the provider |
 
-## Next version (not released)
+## 0.0.26 (2026-12-23)
+
+Includes everything in 0.0.23, 0.0.24 and 0.0.25, which were not published to npm.
 
 - `--report simple` lists the same unsafe setting or code pattern once, with every place it was found, instead of once per place. The
   heading now says what the problem is. Leaked keys are still listed one by one, because each has to be replaced.
