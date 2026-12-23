@@ -54,6 +54,55 @@ test('same library with several advisories becomes one item with the count and e
   assert.match(r, /\*\*1 thing to fix/);
 });
 
+const from = (rule, location, extra = {}) => ({
+  ...f('config', 'medium'), title: 'Memory Not Limited', source: { tool: 'kics', rule_id: rule }, evidence: [{ location }], ...extra,
+});
+const headings = (r) => r.split('\n').filter((l) => l.startsWith('### '));
+
+test('the same check in several places is one item that names the check and the places', () => {
+  const findings = Array.from({ length: 7 }, (_, i) => from('r1', `compose.yaml:${i + 1}`));
+  for (const [lang, more] of [['en', /`compose\.yaml:5` and 2 more places/], ['th', /`compose\.yaml:5` และอีก 2 ที่/]]) {
+    const r = reportSimple({ ...base, findings }, 'd', lang);
+    assert.equal(headings(r).length, 1);
+    assert.match(headings(r)[0], /: Memory Not Limited$/);
+    assert.match(r, more);
+    assert.doesNotMatch(r, /compose\.yaml:6/);
+  }
+  assert.match(reportSimple({ ...base, findings }, 'd'), /\*\*1 thing to fix/);
+  assert.equal(findings[0].evidence.length, 1); // findings.json is written from the same objects
+});
+
+test('a different check, fix or severity is never folded into another item', () => {
+  const findings = [from('r1', 'a:1'), from('r2', 'a:2'), from('r1', 'a:3', { fix: 'Other fix.' }), from('r1', 'a:4', { severity: { normalized: 'high' } })];
+  const r = reportSimple({ ...base, findings }, 'd');
+  assert.equal(headings(r).length, 4);
+  for (const x of findings) assert.ok(r.includes(`\`${x.evidence[0].location}\``));
+});
+
+test('secrets are never folded together: each key has to be replaced', () => {
+  const key = (location) => from('generic-api-key', location, { category: 'secret' });
+  const r = reportSimple({ ...base, findings: [key('a.js:1'), key('b.js:1')] }, 'd');
+  assert.equal(headings(r).length, 2);
+  assert.match(headings(r)[1], /`b\.js:1`$/);
+  assert.doesNotMatch(r, /generic-api-key/);
+});
+
+test('a code item is named by what the rule looks for, in the language of the report, and never by the rule id', () => {
+  const code = from('js-code-from-text', 'a.js:1', { category: 'code', title: 'Long first sentence' });
+  const coverage = { ...base.coverage, code_rules: [{ id: 'js-code-from-text', summary: 'text run as code' }] };
+  const en = reportSimple({ ...base, coverage, findings: [code] }, 'd');
+  assert.match(headings(en)[0], /A risky pattern in your code: text run as code$/);
+  const th = reportSimple({ ...base, coverage, findings: [code] }, 'd', 'th');
+  assert.match(headings(th)[0], /การรันข้อความเป็นโค้ด/);
+  assert.doesNotMatch(en + th, /js-code-from-text/);
+});
+
+test('a scanner title that is a paragraph is cut to its first sentence', () => {
+  const r = reportSimple({ ...base, findings: [from('r1', 'a:1', { title: 'Short part. The rest goes on and on.' }), from('r2', 'a:2', { title: 'x'.repeat(300) })] }, 'd');
+  assert.match(headings(r)[0], /: Short part$/);
+  assert.ok(headings(r)[1].length < 200);
+});
+
 test('both reports and the text for the AI name sign-in, sign-up and password reset as not checked', async () => {
   const { reportMarkdown, consoleSummary } = await import('../src/report.js');
   const result = { generator: 'ai-secure-audit 0', target: { git: false }, tools: [], notices: [], notes: [], findings: [], coverage: { gaps: [] } };
